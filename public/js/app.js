@@ -24,6 +24,10 @@ import {
   TREND_CATALOG,
   generateViralContentIdeas,
 } from './modules/content-intelligence.js';
+import {
+  SafeDistributionCircuitBreaker,
+  buildSafeGroupDistributionPlan,
+} from './modules/safe-group-distributor.js';
 
 const registry = new PluginRegistry();
 const authManager = new MultiTenantAuthManager();
@@ -64,10 +68,10 @@ const SEED_AGENT_TASKS = [
   {
     taskId: 'TASK-R05-1600',
     owner: 'Antigravity (Auto-Pilot)',
-    status: 'ARMED 🎯 (16:00)',
-    link: 'https://youtu.be/GQsNGjekuBg',
+    status: 'PUBLISHED ✅',
+    link: 'https://www.instagram.com/reel/DhDXE37R8B0/',
     blockers: 'لا يوجد',
-    summary: 'ريل 5 (AR/VR) مسلّح بالكامل: يوتيوب وفيسبوك مجدولان + إنستجرام جاهز للإطلاق الدقيق 16:00',
+    summary: 'تم إطلاق ريل 5 حياً على المنصات الثلاث: إنستجرام (DhDXE37R8B0) + يوتيوب (GQsNGjekuBg مع كومنت تلقائي) + فيسبوك (1782745596778035 بغلاف 9:16)',
   },
   {
     taskId: 'TASK-R06-1930',
@@ -75,7 +79,7 @@ const SEED_AGENT_TASKS = [
     status: 'ARMED 🎯 (19:30)',
     link: 'https://youtu.be/EqqfezUPhaE',
     blockers: 'لا يوجد',
-    summary: 'ريل 6 (الحوسبة الكمومية) مسلّح بالكامل: يوتيوب وفيسبوك مجدولان + إنستجرام جاهز للإطلاق 19:30',
+    summary: 'ريل 6 (الحوسبة الكمومية) مسلّح بالكامل: يوتيوب وفيسبوك مجدولان بغلاف 9:16 + إنستجرام جاهز للإطلاق 19:30',
   },
   {
     taskId: 'TASK-MUSE-Q063',
@@ -93,6 +97,80 @@ const SEED_AGENT_TASKS = [
     blockers: 'لا يوجد',
     summary: 'إطلاق SaaS Mini-ERP PWA v2 المعياري الشامل مع جناح اختبارات الانحدار الآلية',
   },
+  {
+    taskId: 'TASK-PH5-SAFE-GROUPS',
+    owner: 'Antigravity',
+    status: 'DONE ✅',
+    link: 'https://docs.google.com/spreadsheets/d/1XCzX3MBxTTMiJ_95HVuztIEzTjbIOiqqf1NHrKJWHys/edit#gid=794062558',
+    blockers: 'لا يوجد',
+    summary: 'تفعيل Groups_Registry وموزع الجروبات الآمن (صياغة فريدة لكل جروب + دفعات 5 جروبات + صمام أمان 48 ساعة)',
+  },
+];
+
+const SEED_GROUPS_REGISTRY = [
+  {
+    groupId: 'GRP-BAC-01',
+    groupName: 'مجتمع هبسطهالك الرسمي — تانية بكالوريا 2027 (المهندس عبدالرحمن)',
+    url: 'https://www.facebook.com/groups/elsobehi.bac2027',
+    role: 'Admin',
+    linkPolicy: 'يسمح بالروابط | نشر مباشر وجدولة أصلية (Native Scheduling)',
+    lastPublishedAt: '2026-12-17T16:00:00+02:00',
+    status: 'ACTIVE',
+  },
+  {
+    groupId: 'GRP-BAC-02',
+    groupName: 'طلاب تانية ثانوي وبكالوريا 2027 — البرمجة والذكاء الاصطناعي (مصر)',
+    url: 'https://www.facebook.com/groups/bac2027.programming.eg',
+    role: 'Member',
+    linkPolicy: 'موافقة أدمن | يمنع الروابط في المتن (الرابط في أول كومنت فقط)',
+    lastPublishedAt: '',
+    status: 'ACTIVE',
+  },
+  {
+    groupId: 'GRP-BAC-03',
+    groupName: 'ائتلاف أولياء أمور وطلاب نظام البكالوريا المصرية 2027',
+    url: 'https://www.facebook.com/groups/egypt.baccalaureate.parents',
+    role: 'Member',
+    linkPolicy: 'موافقة أدمن | ملخص تعليمي صافي بدون روابط دعائية',
+    lastPublishedAt: '',
+    status: 'ACTIVE',
+  },
+  {
+    groupId: 'GRP-BAC-04',
+    groupName: 'مراجعات وامتحانات الصف الثاني الثانوي (بكالوريا عربي ولغات)',
+    url: 'https://www.facebook.com/groups/grade11.bac.exams',
+    role: 'Member',
+    linkPolicy: 'يسمح بالروابط في أول تعليق | موافقة أدمن',
+    lastPublishedAt: '',
+    status: 'ACTIVE',
+  },
+  {
+    groupId: 'GRP-BAC-05',
+    groupName: 'ملتقى طلاب مسار الهندسة وعلوم الحاسب — بكالوريا 2027',
+    url: 'https://www.facebook.com/groups/bac2027.cs.engineering',
+    role: 'Member',
+    linkPolicy: 'موافقة أدمن | الرابط في أول تعليق فقط',
+    lastPublishedAt: '',
+    status: 'ACTIVE',
+  },
+  {
+    groupId: 'GRP-BAC-06',
+    groupName: 'مذاكرة ومراجعات تانية بكالوريا — القاهرة والجيزة',
+    url: 'https://www.facebook.com/groups/cairo.giza.bac2027',
+    role: 'Member',
+    linkPolicy: 'موافقة أدمن | الرابط في أول تعليق فقط',
+    lastPublishedAt: '',
+    status: 'ACTIVE',
+  },
+  {
+    groupId: 'GRP-BAC-07',
+    groupName: 'بنك أسئلة وتحديات البكالوريا المصرية — الإسكندرية والدلتا',
+    url: 'https://www.facebook.com/groups/alex.delta.bac2027',
+    role: 'Member',
+    linkPolicy: 'موافقة أدمن | الرابط في أول تعليق فقط',
+    lastPublishedAt: '',
+    status: 'ACTIVE',
+  },
 ];
 
 const SEED_QUEUE_BAC = [
@@ -102,7 +180,7 @@ const SEED_QUEUE_BAC = [
     platform: 'youtube',
     title: 'الفرق بين AR وVR في دقيقة واحدة من غير حفظ | هبسطهالك — تانية بكالوريا',
     scheduledAtCairo: '2026-12-17T16:00:00+02:00',
-    publishStatus: 'SCHEDULED',
+    publishStatus: 'PUBLISHED',
     publishedUrl: 'https://youtu.be/GQsNGjekuBg',
     videoDriveId: '1J6krZ6F9U3D6VjRThDmeYTvCeDXAhmhS',
     thumbDriveId: '19P-E8qWpfVyYRrxnsXUICuW_Miq9wm-9',
@@ -115,7 +193,7 @@ const SEED_QUEUE_BAC = [
     platform: 'facebook',
     title: 'ريل 5 — AR ولا VR؟ إيه الفرق؟',
     scheduledAtCairo: '2026-12-17T16:00:00+02:00',
-    publishStatus: 'SCHEDULED',
+    publishStatus: 'PUBLISHED',
     publishedUrl: 'https://www.facebook.com/reel/1782745596778035',
     videoDriveId: '1J6krZ6F9U3D6VjRThDmeYTvCeDXAhmhS',
     thumbDriveId: '1ac5dFMn_1AOiuwOVl5f-NOMnZ9pgUGp9',
@@ -128,8 +206,8 @@ const SEED_QUEUE_BAC = [
     platform: 'instagram',
     title: 'ريل 5 — AR ولا VR؟ إيه الفرق؟',
     scheduledAtCairo: '2026-12-17T16:00:00+02:00',
-    publishStatus: 'QUEUED (ARMED 15:56)',
-    publishedUrl: '',
+    publishStatus: 'PUBLISHED',
+    publishedUrl: 'https://www.instagram.com/reel/DhDXE37R8B0/',
     videoDriveId: '1J6krZ6F9U3D6VjRThDmeYTvCeDXAhmhS',
     thumbDriveId: '1ac5dFMn_1AOiuwOVl5f-NOMnZ9pgUGp9',
     pinnedComment: 'قولي في الكومنتات: جرّبت نضارة VR قبل كده ولا لسه؟ وإيه أكتر تطبيق AR بتستخدمه يومياً؟ 👇',
@@ -271,6 +349,19 @@ function ensureTenantSeedData() {
   if (!tickets) {
     authManager.writeTenantCollection('tickets', []);
   }
+  const groups = authManager.readTenantCollection('groups_registry', null);
+  if (!groups) {
+    authManager.writeTenantCollection('groups_registry', active.tenantId === 'proj_bac_2027' ? SEED_GROUPS_REGISTRY : []);
+  }
+  const cbState = authManager.readTenantCollection('circuit_breaker', null);
+  if (!cbState) {
+    authManager.writeTenantCollection('circuit_breaker', {
+      consecutiveRejections: 0,
+      lockedUntilIso: null,
+      lockReasonAr: null,
+      groupStates: {},
+    });
+  }
 }
 
 function registerModularPlugins() {
@@ -301,6 +392,13 @@ function registerModularPlugins() {
     version: '2.4.0',
     category: 'intelligence',
     capabilities: ['top_performer_mining', 'trend_fusion', 'viral_hooks', 'one_click_schedule'],
+  });
+  registry.register({
+    id: 'plugin.safe-group-distributor',
+    name: 'موزع الجروبات الآمن وصمام الحماية 48 ساعة (Safe Group Distributor)',
+    version: '2.5.0',
+    category: 'distribution',
+    capabilities: ['unique_copy_per_group', 'admin_native_schedule', 'assisted_5_batch_staging', 'night_blackout_22_07', 'circuit_breaker_48h', 'uncertain_no_retry'],
   });
   registry.register({
     id: 'plugin.tiktok-v2',
@@ -1129,6 +1227,277 @@ function renderContentIntelligence() {
   });
 }
 
+function getTenantCircuitBreaker() {
+  const raw = authManager.readTenantCollection('circuit_breaker', {});
+  return new SafeDistributionCircuitBreaker(raw || {});
+}
+
+function saveTenantCircuitBreaker(cb) {
+  authManager.writeTenantCollection('circuit_breaker', cb.toJSON());
+}
+
+let latestGroupPlan = null;
+
+function renderSafeGroupDistributor() {
+  const tableBody = document.getElementById('groupsRegistryTableBody');
+  const adminBox = document.getElementById('adminNativeScheduleBox');
+  const batchesBox = document.getElementById('assistedStagingBatchesBox');
+  if (!tableBody || !adminBox || !batchesBox) return;
+
+  const activeTenant = authManager.getActiveTenant();
+  const groups = authManager.readTenantCollection('groups_registry', []);
+  const cb = getTenantCircuitBreaker();
+
+  const reelTopic = document.getElementById('distTopicInput')?.value?.trim() || 'الفرق بين الواقع المعزز (AR) والواقع الافتراضي (VR)';
+  const reelTitle = document.getElementById('distTitleInput')?.value?.trim() || 'ريل 5 — الفرق بين AR وVR في دقيقة';
+  const reelUrl = document.getElementById('distUrlInput')?.value?.trim() || 'https://www.facebook.com/reel/1782745596778035';
+  const keyPoints = [
+    document.getElementById('distPoint1Input')?.value?.trim() || 'الواقع المعزز (AR) يضيف عناصر رقمية فوق عالمنا الحقيقي',
+    document.getElementById('distPoint2Input')?.value?.trim() || 'الواقع الافتراضي (VR) يعزلك بالكامل داخل بيئة ثلاثية الأبعاد محاكاة بالنظارة',
+    document.getElementById('distPoint3Input')?.value?.trim() || 'في الامتحان: دمج مع البيئة الحقيقية = AR، عزل كامل في عالم رقمي = VR',
+  ];
+
+  const plan = buildSafeGroupDistributionPlan({
+    groups,
+    reelTopic,
+    reelTitle,
+    reelUrl,
+    keyPoints,
+    circuitBreaker: cb,
+    closingPhrase: activeTenant?.brandRules?.requiredClosing || 'البرمجة في أمان مع المهندس عبدالرحمن',
+  });
+  latestGroupPlan = plan;
+
+  // 1. Update Circuit Breaker & Blackout Command Bar
+  const statusBadge = document.getElementById('circuitStatusBadge');
+  const reasonText = document.getElementById('circuitReasonText');
+  const blackoutBadge = document.getElementById('nightBlackoutBadge');
+  const blackoutText = document.getElementById('nightBlackoutText');
+  const uniqBadge = document.getElementById('uniquenessAuditBadge');
+  const banner = document.getElementById('safeGroupsCircuitBanner');
+
+  if (plan.circuitStatus.circuitOpen) {
+    statusBadge.textContent = `CIRCUIT_OPEN_48H (${plan.circuitStatus.remainingHours}h)`;
+    statusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-poppins font-extrabold bg-red-500 text-white';
+    reasonText.textContent = plan.circuitStatus.lockReasonAr;
+    banner.className = 'bg-gradient-to-r from-red-900 via-red-800 to-brand-navy text-white p-6 rounded-2xl shadow-md space-y-4';
+  } else {
+    statusBadge.textContent = 'HEALTHY_CLOSED';
+    statusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-poppins font-extrabold bg-green-400 text-brand-navy';
+    reasonText.textContent = `الصمام سليم ومفتوح للتجهيز الآمن (${plan.circuitStatus.consecutiveRejections} رفض متتالي من أصل 3)`;
+    banner.className = 'bg-gradient-to-r from-brand-navy via-brand-purple to-brand-navy text-white p-6 rounded-2xl shadow-md space-y-4';
+  }
+
+  blackoutBadge.textContent = plan.nightBlackout.inBlackout
+    ? '🌙 إيقاف ليلي نشط (22:00–07:00)'
+    : '☀️ نافذة نهارية مسموحة';
+  blackoutText.textContent = plan.nightBlackout.nextAllowedLabelAr;
+
+  const maxSimPct = Math.round(plan.uniquenessAudit.maxPairwiseSimilarity * 100);
+  uniqBadge.textContent = `${plan.uniquenessAudit.totalGenerated} صياغات فريدة (أقصى تشابه لفظي ${maxSimPct}%) • ${
+    plan.uniquenessAudit.zeroLinksInPostBodyVerified ? '0 روابط بالمتن ✅' : 'تحذير رابط ⚠️'
+  }`;
+
+  // 2. Render Groups_Registry Table
+  tableBody.innerHTML = groups.length
+    ? groups
+        .map((g) => {
+          const tracked = cb.groupStates[g.groupId]?.status || g.status || 'ACTIVE';
+          const isUncertain = tracked === 'UNCERTAIN_DO_NOT_RETRY' || g.status === 'UNCERTAIN_DO_NOT_RETRY';
+          const roleBadge =
+            String(g.role).toLowerCase() === 'admin'
+              ? 'bg-purple-100 text-brand-purple'
+              : 'bg-teal-50 text-teal-800';
+          const statusBadgeCls = isUncertain
+            ? 'bg-amber-100 text-amber-900'
+            : tracked === 'REJECTED'
+              ? 'bg-red-100 text-red-800'
+              : 'bg-green-100 text-green-800';
+          return `<tr class="hover:bg-gray-50">
+            <td class="p-3 font-poppins font-bold text-brand-navy">${escapeHtml(g.groupId)}</td>
+            <td class="p-3 font-bold">
+              <a href="${escapeHtml(g.url)}" target="_blank" rel="noopener" class="text-brand-navy hover:text-brand-purple underline">${escapeHtml(g.groupName)} ↗</a>
+            </td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded-full font-poppins font-bold text-[11px] ${roleBadge}">${escapeHtml(g.role)}</span></td>
+            <td class="p-3 text-gray-600">${escapeHtml(g.linkPolicy)}</td>
+            <td class="p-3 font-poppins text-[11px] text-gray-500">${escapeHtml(g.lastPublishedAt || '—')}</td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded-full font-poppins font-bold text-[11px] ${statusBadgeCls}">${escapeHtml(isUncertain ? 'UNCERTAIN_DO_NOT_RETRY' : tracked)}</span></td>
+            <td class="p-3 flex flex-wrap gap-1.5">
+              ${
+                isUncertain
+                  ? `<button data-resolve-uncertain="${escapeHtml(g.groupId)}" class="px-2.5 py-1 bg-brand-teal text-brand-navy font-extrabold rounded-lg text-[11px]">✅ تم الفحص وفك القفل</button>`
+                  : `<button data-mark-uncertain="${escapeHtml(g.groupId)}" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold rounded-lg text-[11px]">⚠️ وسم Uncertain</button>`
+              }
+            </td>
+          </tr>`;
+        })
+        .join('')
+    : `<tr><td colspan="7" class="p-4 text-center text-gray-400">لا توجد جروبات مسجلة لهذا المستأجر بعد.</td></tr>`;
+
+  // 3. Render Admin Native Scheduling Cards
+  adminBox.innerHTML = plan.adminNativePackages.length
+    ? plan.adminNativePackages
+        .map(
+          (pkg, idx) => `<div class="bg-white p-5 rounded-2xl border-2 border-brand-purple/25 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-black text-brand-navy text-sm">👑 ${escapeHtml(pkg.groupName)} <span class="font-poppins text-xs text-brand-purple">(${escapeHtml(pkg.groupId)} • Admin)</span></div>
+              <span class="px-2.5 py-1 rounded-full bg-purple-50 text-brand-purple font-bold">⏰ ${escapeHtml(pkg.recommendedScheduleCairo)}</span>
+            </div>
+            <div class="p-3 rounded-xl bg-gray-50 border border-gray-200 whitespace-pre-line leading-relaxed">${escapeHtml(pkg.postBody)}</div>
+            <div class="p-2.5 rounded-xl bg-teal-50/50 border border-teal-200 font-bold text-brand-navy whitespace-pre-line">💬 أول تعليق بعد النشر: ${escapeHtml(pkg.firstComment)}</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button data-copy-admin-body="${idx}" class="px-3.5 py-2 bg-brand-navy hover:bg-brand-purple text-white font-extrabold rounded-xl transition">📋 نسخ المنشور الفريد + فتح جدولة الجروب ↗</button>
+              <button data-copy-admin-comment="${idx}" class="px-3.5 py-2 bg-brand-teal text-brand-navy font-extrabold rounded-xl transition">💬 نسخ أول كومنت بالرابط</button>
+            </div>
+          </div>`
+        )
+        .join('')
+    : `<div class="p-4 bg-white rounded-2xl border border-gray-100 text-gray-500">لا توجد جروبات Admin متاحة للتجهيز حالياً (${plan.circuitStatus.circuitOpen ? 'صمام الأمان مقفول 48 ساعة' : 'أضف جروب Admin في السجل'}).</div>`;
+
+  // 4. Render Assisted Staging Batches (Max 5 Member Groups per Batch)
+  batchesBox.innerHTML = plan.assistedBatches.length
+    ? plan.assistedBatches
+        .map(
+          (batch) => `<div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100">
+              <div>
+                <span class="font-black text-sm text-brand-navy">📦 الدفعة #${batch.batchNo} — Assisted Browser Staging (${batch.groupCount} من أصل حد أقصى 5 جروبات)</span>
+                <div class="text-[11px] text-gray-500 mt-0.5">تجهيز المسودة الفريدة داخل تبويب الجروب لتأكيد النشر اليدوي السريع مع فواصل زمنية بشرية</div>
+              </div>
+              <span class="px-3 py-1 rounded-full font-bold ${
+                batch.canStageNow ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+              }">${batch.canStageNow ? '✅ مسموح بالتجهيز اليدوي الآن' : `🚫 موقوف: ${escapeHtml(batch.blockedReasonAr)}`}</span>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              ${batch.items
+                .map(
+                  (item, itemIdx) => `<div class="p-4 rounded-xl bg-gray-50 border border-gray-200 flex flex-col justify-between space-y-3">
+                    <div class="space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-extrabold text-brand-navy">${escapeHtml(item.groupName)}</span>
+                        <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-poppins font-bold text-[10px]">فاصل مقترح: +${item.recommendedWaitSecondsBeforeConfirm}s</span>
+                      </div>
+                      <div class="text-[11px] text-gray-500">📜 السياسة: ${escapeHtml(item.linkPolicy)} • صفر روابط بالمتن ✅</div>
+                      <div class="p-2.5 bg-white rounded-xl border border-gray-200 whitespace-pre-line leading-relaxed max-h-40 overflow-y-auto custom-scrollbar">${escapeHtml(item.postBody)}</div>
+                      <div class="p-2 bg-teal-50/50 rounded-xl border border-teal-200 font-bold text-brand-navy whitespace-pre-line text-[11px]">💬 أول تعليق: ${escapeHtml(item.firstComment)}</div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-gray-200">
+                      <button data-stage-batch="${batch.batchNo - 1}" data-stage-item="${itemIdx}" ${
+                        batch.canStageNow ? '' : 'disabled'
+                      } class="flex-1 py-2 px-2.5 ${
+                        batch.canStageNow ? 'bg-brand-purple hover:bg-brand-navy text-white' : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                      } font-extrabold rounded-xl transition">
+                        🧭 نسخ المسودة وفتح تبويب الجروب
+                      </button>
+                      <button data-comment-batch="${batch.batchNo - 1}" data-comment-item="${itemIdx}" class="py-2 px-2.5 bg-brand-teal text-brand-navy font-extrabold rounded-xl">
+                        💬 نسخ الكومنت
+                      </button>
+                      <button data-mark-uncertain="${escapeHtml(item.groupId)}" class="py-2 px-2.5 bg-amber-100 text-amber-900 font-bold rounded-xl" title="منع إعادة الإرسال عند الشك">
+                        ⚠️ Uncertain
+                      </button>
+                    </div>
+                  </div>`
+                )
+                .join('')}
+            </div>
+          </div>`
+        )
+        .join('')
+    : `<div class="p-4 bg-white rounded-2xl border border-gray-100 text-gray-500">لا توجد دفعات Member قابلة للتجهيز حالياً (${plan.circuitStatus.circuitOpen ? 'صمام الأمان مقفول احترازياً لمدة 48 ساعة' : 'لا توجد جروبات Member نشطة'}).</div>`;
+
+  // 5. Render Skipped / Protected Groups
+  const skippedContainer = document.getElementById('skippedGroupsContainer');
+  const skippedBox = document.getElementById('skippedGroupsBox');
+  if (plan.skippedGroups.length > 0) {
+    skippedContainer.classList.remove('hidden');
+    skippedBox.innerHTML = plan.skippedGroups
+      .map(
+        (s) => `<div class="p-2 bg-white rounded-lg border border-amber-200 flex items-center justify-between">
+          <span class="font-bold text-brand-navy">${escapeHtml(s.groupName)} (${escapeHtml(s.groupId)})</span>
+          <span class="text-amber-900 font-bold">${escapeHtml(s.code)} — ${escapeHtml(s.reasonAr)}</span>
+        </div>`
+      )
+      .join('');
+  } else {
+    skippedContainer.classList.add('hidden');
+    skippedBox.innerHTML = '';
+  }
+
+  // Bind dynamic action buttons inside Safe Group Distributor
+  document.querySelectorAll('[data-mark-uncertain]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const gid = btn.getAttribute('data-mark-uncertain');
+      const curCb = getTenantCircuitBreaker();
+      curCb.recordEvent({ type: 'POST_UNCERTAIN', groupId: gid });
+      saveTenantCircuitBreaker(curCb);
+      const list = authManager.readTenantCollection('groups_registry', []);
+      const row = list.find((x) => x.groupId === gid);
+      if (row) row.status = 'UNCERTAIN_DO_NOT_RETRY';
+      authManager.writeTenantCollection('groups_registry', list);
+      renderSafeGroupDistributor();
+      showToast(`🛡️ تم قفل الجروب (${gid}) بحالة UNCERTAIN — لن يُعاد إرسال المنشور أبداً لمنع التكرار`);
+    });
+  });
+
+  document.querySelectorAll('[data-resolve-uncertain]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const gid = btn.getAttribute('data-resolve-uncertain');
+      const curCb = getTenantCircuitBreaker();
+      curCb.recordEvent({ type: 'MANUAL_RESOLVE_UNCERTAIN', groupId: gid });
+      saveTenantCircuitBreaker(curCb);
+      const list = authManager.readTenantCollection('groups_registry', []);
+      const row = list.find((x) => x.groupId === gid);
+      if (row) row.status = 'ACTIVE';
+      authManager.writeTenantCollection('groups_registry', list);
+      renderSafeGroupDistributor();
+      showToast(`✅ تم التحقق البشري من الجروب (${gid}) وإعادة تفعيله`);
+    });
+  });
+
+  adminBox.querySelectorAll('[data-copy-admin-body]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const pkg = latestGroupPlan?.adminNativePackages?.[Number(btn.getAttribute('data-copy-admin-body'))];
+      if (!pkg) return;
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(pkg.postBody).catch(() => {});
+      window.open(pkg.url, '_blank', 'noopener');
+      showToast(`👑 تم نسخ المنشور الفريد وفتح جروب Admin (${pkg.groupId}) للجدولة الأصلية`);
+    });
+  });
+
+  adminBox.querySelectorAll('[data-copy-admin-comment]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const pkg = latestGroupPlan?.adminNativePackages?.[Number(btn.getAttribute('data-copy-admin-comment'))];
+      if (!pkg) return;
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(pkg.firstComment).catch(() => {});
+      showToast('💬 تم نسخ أول كومنت بالرابط');
+    });
+  });
+
+  batchesBox.querySelectorAll('[data-stage-batch]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const bIdx = Number(btn.getAttribute('data-stage-batch'));
+      const iIdx = Number(btn.getAttribute('data-stage-item'));
+      const batch = latestGroupPlan?.assistedBatches?.[bIdx];
+      const item = batch?.items?.[iIdx];
+      if (!batch || !item || !batch.canStageNow) return;
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(item.postBody).catch(() => {});
+      window.open(item.url, '_blank', 'noopener');
+      showToast(`🧭 تم نسخ المسودة الفريدة وفتح تبويب (${item.groupName}) للتأكيد اليدوي الآمن`);
+    });
+  });
+
+  batchesBox.querySelectorAll('[data-comment-batch]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const bIdx = Number(btn.getAttribute('data-comment-batch'));
+      const iIdx = Number(btn.getAttribute('data-comment-item'));
+      const item = latestGroupPlan?.assistedBatches?.[bIdx]?.items?.[iIdx];
+      if (!item) return;
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(item.firstComment).catch(() => {});
+      showToast('💬 تم نسخ نص أول تعليق بالرابط');
+    });
+  });
+}
+
 function renderPluginRegistry() {
   const list = registry.listManifest();
   document.getElementById('statPluginsActive').textContent = `${list.filter((p) => p.status === 'ACTIVE').length} / ${list.length} ACTIVE`;
@@ -1199,6 +1568,7 @@ async function initApp() {
   renderOrOptimizer();
   initContentIntelligenceUI();
   renderContentIntelligence();
+  renderSafeGroupDistributor();
   renderPluginRegistry();
   updateCairoClock();
   setInterval(updateCairoClock, 1000);
@@ -1243,6 +1613,7 @@ async function initApp() {
     renderDashboard();
     renderPipeline();
     renderOrOptimizer();
+    renderSafeGroupDistributor();
     showToast(`🔐 تم الدخول الآمن: ${out.session.email}`);
   });
 
@@ -1252,6 +1623,7 @@ async function initApp() {
     renderDashboard();
     renderPipeline();
     renderOrOptimizer();
+    renderSafeGroupDistributor();
     showToast(`🏢 تم التبديل إلى المستأجر المعزول: ${e.target.value}`);
   });
 
@@ -1597,6 +1969,82 @@ async function initApp() {
     } catch (err) {
       showToast(`❌ ${err.message}`);
     }
+  });
+
+  // Phase 5: Safe Group Distributor & 48h Anti-Ban Circuit Breaker listeners
+  document.getElementById('btnGenerateGroupPlan').addEventListener('click', () => {
+    renderSafeGroupDistributor();
+    showToast('🛡️ تم توليد صياغات فريدة لكل جروب بدون أي تكرار أو روابط في المتن');
+  });
+
+  document.getElementById('btnAddGroupRegistry').addEventListener('click', () => {
+    const groupId = document.getElementById('newGroupIdInput').value.trim() || `GRP-BAC-${Date.now().toString(36).slice(-3).toUpperCase()}`;
+    const groupName = document.getElementById('newGroupNameInput').value.trim();
+    const url = document.getElementById('newGroupUrlInput').value.trim() || 'https://www.facebook.com/groups/';
+    const role = document.getElementById('newGroupRoleSelect').value;
+    const linkPolicy = document.getElementById('newGroupPolicyInput').value.trim() || 'الرابط في أول تعليق فقط';
+    if (!groupName) {
+      showToast('⚠️ يرجى إدخال اسم الجروب أولاً');
+      return;
+    }
+    const list = authManager.readTenantCollection('groups_registry', []);
+    list.push({ groupId, groupName, url, role, linkPolicy, lastPublishedAt: '', status: 'ACTIVE' });
+    authManager.writeTenantCollection('groups_registry', list);
+    document.getElementById('newGroupIdInput').value = '';
+    document.getElementById('newGroupNameInput').value = '';
+    document.getElementById('newGroupUrlInput').value = '';
+    renderSafeGroupDistributor();
+    showToast(`📋 تمت إضافة الجروب (${groupId}) إلى سجل Groups_Registry`);
+  });
+
+  document.getElementById('btnCopyGroupsRegistryTsv').addEventListener('click', async () => {
+    const list = authManager.readTenantCollection('groups_registry', []);
+    const cb = getTenantCircuitBreaker();
+    const header = ['معرف الجروب', 'اسم الجروب', 'الرابط', 'الدور (Admin/Member)', 'يسمح بالروابط / موافقة أدمن', 'آخر نشر', 'الحالة', 'عداد الرفض / صمام الأمان'].join('\t');
+    const rows = list.map((g) => {
+      const st = cb.groupStates[g.groupId]?.status || g.status || 'ACTIVE';
+      return [
+        g.groupId,
+        g.groupName,
+        g.url,
+        g.role,
+        g.linkPolicy,
+        g.lastPublishedAt || '',
+        st,
+        `${cb.consecutiveRejections} رفض متتالي | ${cb.isCircuitOpen() ? 'CIRCUIT_OPEN_48H' : 'HEALTHY_CLOSED'}`,
+      ].join('\t');
+    });
+    const tsv = [header, ...rows].join('\n');
+    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(tsv).catch(() => {});
+    showToast('📋 تم نسخ سجل Groups_Registry بصيغة TSV جاهزة للشيت');
+  });
+
+  document.getElementById('btnReportAutoWarning').addEventListener('click', () => {
+    const cb = getTenantCircuitBreaker();
+    cb.recordEvent({ type: 'AUTOMATED_BEHAVIOR_WARNING' });
+    saveTenantCircuitBreaker(cb);
+    renderSafeGroupDistributor();
+    showToast('🚨 صمام الأمان: تم إيقاف التوزيع تلقائياً لمدة 48 ساعة لحماية الحساب!');
+  });
+
+  document.getElementById('btnReportGroupRejection').addEventListener('click', () => {
+    const cb = getTenantCircuitBreaker();
+    const st = cb.recordEvent({ type: 'GROUP_REJECTED' });
+    saveTenantCircuitBreaker(cb);
+    renderSafeGroupDistributor();
+    showToast(
+      st.circuitOpen
+        ? '🚨 3 حالات رفض متتالية: تم إغلاق صمام الأمان تلقائياً لمدة 48 ساعة!'
+        : `⛔ تم تسجيل حالة رفض (${st.consecutiveRejections} من 3 قبل الإغلاق التلقائي)`
+    );
+  });
+
+  document.getElementById('btnResetCircuitBreaker').addEventListener('click', () => {
+    const cb = getTenantCircuitBreaker();
+    cb.recordEvent({ type: 'MANUAL_RESET_CIRCUIT' });
+    saveTenantCircuitBreaker(cb);
+    renderSafeGroupDistributor();
+    showToast('🔓 تم التحقق البشري وإعادة تفعيل صمام الأمان بنجاح');
   });
 
   if ('serviceWorker' in navigator) {

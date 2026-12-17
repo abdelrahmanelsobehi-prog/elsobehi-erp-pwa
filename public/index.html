@@ -84,7 +84,7 @@
           <h1 class="font-extrabold text-sm sm:text-base tracking-tight leading-tight flex items-center gap-2">
             مقر شركة الإيجنتس
             <span class="text-[11px] bg-brand-teal/20 text-brand-teal border border-brand-teal/30 px-2 py-0.5 rounded-full font-bold">
-              SaaS ERP PWA v2.2.2
+              SaaS ERP PWA v2.5.0
             </span>
           </h1>
           <div class="flex items-center gap-2 mt-0.5">
@@ -144,6 +144,9 @@
       <button data-tab="tab-content-intel" id="btn-tab-content-intel" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-brand-purple flex items-center gap-1.5 whitespace-nowrap">
         <span>🧠</span> ذكاء المحتوى والأفكار الفيرال
       </button>
+      <button data-tab="tab-safe-groups" id="btn-tab-safe-groups" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-brand-purple flex items-center gap-1.5 whitespace-nowrap">
+        <span>🛡️</span> موزع الجروبات الآمن
+      </button>
       <button data-tab="tab-tiktok" id="btn-tab-tiktok" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-brand-purple flex items-center gap-1.5 whitespace-nowrap">
         <span>🎵</span> موديول تيك توك (#4)
       </button>
@@ -170,7 +173,7 @@
             <span id="activeTenantBanner" class="text-xs text-brand-teal font-bold">proj_bac_2027</span>
           </div>
           <h2 class="text-base sm:text-lg font-black leading-snug">
-            تم نشر v2.2.2 على GitHub main وتفعيل تبويب Agent_Tasks وتأكيد جاهزية ريل 5 (16:00) وريل 6 (19:30)
+            تم إطلاق ريل 5 حياً (YT + FB + IG) وتفعيل Phase 5 (موزع الجروبات الآمن + صمام الأمان 48 ساعة)
           </h2>
           <p class="text-xs text-gray-200 mt-1">
             بوابة الجودة تحجب أي صف بدون تعليق مثبت أو ثمبنيل أو بمخالفة إملائية لكلمة «البرمجة»، مع عزل أخطاء كل منصة (Dead-Letter).
@@ -824,11 +827,158 @@
       <div id="viralIdeasGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
     </section>
 
+    <!-- ===================================================== -->
+    <!-- TAB 9: PHASE 5 SAFE GROUP DISTRIBUTOR & CIRCUIT BREAKER -->
+    <!-- ===================================================== -->
+    <section id="tab-safe-groups" class="tab-content space-y-6">
+      <!-- Anti-Ban Circuit Breaker & Nighttime Blackout Command Bar -->
+      <div id="safeGroupsCircuitBanner" class="bg-gradient-to-r from-brand-navy via-brand-purple to-brand-navy text-white p-6 rounded-2xl shadow-md space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-brand-teal text-brand-navy">Phase 5 • Safe Group Distributor</span>
+              <span id="circuitStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-poppins font-extrabold bg-green-400 text-brand-navy">HEALTHY_CLOSED</span>
+              <span id="nightBlackoutBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-white">فحص الإيقاف الليلي 22:00–07:00</span>
+            </div>
+            <h2 class="text-lg font-black">🛡️ موزع جروبات البكالوريا الآمن وصمام الحماية من الحظر (Anti-Ban Circuit Breaker)</h2>
+            <p class="text-xs text-gray-200">
+              صياغة فريدة ومختلفة 100% لكل جروب (هوك + ملخص علمي + الرابط في أول كومنت فقط بدون أي روابط بالمتن) • جدولة أصلية لجروبات Admin • تجهيز مرحلي بحد أقصى 5 جروبات Member مع فواصل زمنية وإيقاف ليلي 22:00–07:00 • قفل تلقائي 48 ساعة عند أي تحذير سلوك آلي أو رفض 3 جروبات متتالية • حظر إعادة إرسال أي منشور Uncertain لمنع التكرار.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button id="btnReportGroupRejection" class="px-3 py-2 bg-amber-400 hover:bg-amber-300 text-brand-navy font-extrabold rounded-xl shadow transition">
+              ⛔ تسجيل رفض جروب (+1)
+            </button>
+            <button id="btnReportAutoWarning" class="px-3 py-2 bg-brand-coral hover:opacity-90 text-white font-extrabold rounded-xl shadow transition">
+              🚨 تحذير Automated Behavior (قفل 48س)
+            </button>
+            <button id="btnResetCircuitBreaker" class="px-3 py-2 bg-white/15 hover:bg-white/25 text-white font-bold rounded-xl border border-white/25 transition">
+              🔓 فحص بشري وتصفير الصمام
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-white/10 border border-white/15">
+            <div class="text-[11px] text-brand-teal font-bold">⚡ حالة صمام الأمان (Circuit Breaker)</div>
+            <div id="circuitReasonText" class="font-bold mt-0.5">الصمام سليم ومفتوح للتجهيز الآمن (0 رفض متتالي من أصل 3)</div>
+          </div>
+          <div class="p-3 rounded-xl bg-white/10 border border-white/15">
+            <div class="text-[11px] text-brand-teal font-bold">🌙 نافذة الحماية الليلية (22:00–07:00 القاهرة)</div>
+            <div id="nightBlackoutText" class="font-bold mt-0.5">خارج فترة الإيقاف الليلي — مسموح بالتجهيز الآمن</div>
+          </div>
+          <div class="p-3 rounded-xl bg-white/10 border border-white/15">
+            <div class="text-[11px] text-brand-teal font-bold">🧬 بصمة التباين ومنع النسخ واللصق</div>
+            <div id="uniquenessAuditBadge" class="font-bold mt-0.5">0% نسخ ولصق • 0 روابط في متن المنشور ✅</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Groups_Registry Manager (Synced with HQ_Master_DB -> Groups_Registry) -->
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-black text-sm text-brand-navy">📋 سجل جروبات البكالوريا المصنّف (HQ_Master_DB › Groups_Registry)</h3>
+            <p class="text-[11px] text-gray-500">تصنيف الصلاحيات (Admin للجدولة الأصلية / Member للتجهيز المرحلي عبر المتصفح) وسياسة الروابط وحالة عدم التكرار Uncertain</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <button id="btnCopyGroupsRegistryTsv" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-brand-navy font-bold rounded-xl transition">
+              📋 نسخ Groups_Registry TSV
+            </button>
+            <a href="https://docs.google.com/spreadsheets/d/1XCzX3MBxTTMiJ_95HVuztIEzTjbIOiqqf1NHrKJWHys/edit#gid=794062558" target="_blank" rel="noopener" class="px-3 py-1.5 bg-brand-navy text-white font-bold rounded-xl">
+              فتح Groups_Registry بالشيت ↗
+            </a>
+          </div>
+        </div>
+
+        <!-- Quick Add Group Form -->
+        <div class="p-3 bg-gray-50 border-b border-gray-100 grid grid-cols-1 sm:grid-cols-6 gap-2 text-xs">
+          <input id="newGroupIdInput" type="text" placeholder="معرف (GRP-BAC-08)" class="border border-gray-200 rounded-lg px-2.5 py-1.5 font-poppins">
+          <input id="newGroupNameInput" type="text" placeholder="اسم جروب البكالوريا" class="border border-gray-200 rounded-lg px-2.5 py-1.5 font-bold">
+          <input id="newGroupUrlInput" type="text" placeholder="https://www.facebook.com/groups/..." class="border border-gray-200 rounded-lg px-2.5 py-1.5 font-poppins" dir="ltr">
+          <select id="newGroupRoleSelect" class="border border-gray-200 rounded-lg px-2.5 py-1.5 font-bold">
+            <option value="Member">Member (Assisted Staging)</option>
+            <option value="Admin">Admin (جدولة أصلية)</option>
+          </select>
+          <input id="newGroupPolicyInput" type="text" value="موافقة أدمن | الرابط في أول تعليق فقط" placeholder="سياسة الروابط" class="border border-gray-200 rounded-lg px-2.5 py-1.5">
+          <button id="btnAddGroupRegistry" class="bg-brand-purple hover:bg-brand-navy text-white font-bold rounded-lg px-3 py-1.5 transition">
+            + إضافة جروب للسجل
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-right text-xs">
+            <thead class="bg-brand-navy text-white">
+              <tr>
+                <th class="p-3">المعرف</th>
+                <th class="p-3">اسم الجروب</th>
+                <th class="p-3">الدور</th>
+                <th class="p-3">سياسة الروابط / الموافقة</th>
+                <th class="p-3">آخر نشر</th>
+                <th class="p-3">الحالة وصمام التكرار</th>
+                <th class="p-3">إجراءات الأمان</th>
+              </tr>
+            </thead>
+            <tbody id="groupsRegistryTableBody" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Content Input for Unique Per-Group Copy Generation -->
+      <div class="bg-white p-6 rounded-2xl border border-brand-purple/20 shadow-sm space-y-4 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-black text-sm text-brand-navy">✍️ مولد الصياغات التعليمية الفريدة لكل جروب (صفر نسخ ولصق • الرابط في أول كومنت فقط)</h3>
+          <button id="btnGenerateGroupPlan" class="px-4 py-2 bg-brand-teal hover:bg-brand-teal/90 text-brand-navy font-extrabold rounded-xl shadow transition">
+            ⚡ توليد حزم التوزيع الفريدة الآن
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-bold text-gray-700 mb-1">موضوع الدرس / الفكرة العلمية:</label>
+            <input id="distTopicInput" type="text" value="الفرق بين الواقع المعزز (AR) والواقع الافتراضي (VR)" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2 font-bold">
+          </div>
+          <div>
+            <label class="block font-bold text-gray-700 mb-1">عنوان الريل المرجعي (لأول تعليق):</label>
+            <input id="distTitleInput" type="text" value="ريل 5 — الفرق بين AR وVR في دقيقة" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2 font-bold">
+          </div>
+          <div>
+            <label class="block font-bold text-gray-700 mb-1">رابط الريل الحي (يُعزل في أول كومنت فقط):</label>
+            <input id="distUrlInput" type="text" value="https://www.facebook.com/reel/1782745596778035" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2 font-poppins" dir="ltr">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <input id="distPoint1Input" type="text" value="الواقع المعزز (AR) يضيف عناصر رقمية فوق عالمنا الحقيقي زي فلاتر الموبايل وتطبيقات القياس" class="bg-gray-50 border border-gray-200 rounded-xl p-2" placeholder="النقطة العلمية 1">
+          <input id="distPoint2Input" type="text" value="الواقع الافتراضي (VR) يعزلك بالكامل داخل بيئة ثلاثية الأبعاد محاكاة بالنظارة الذكية" class="bg-gray-50 border border-gray-200 rounded-xl p-2" placeholder="النقطة العلمية 2">
+          <input id="distPoint3Input" type="text" value="في أسئلة الامتحان: لو شفت دمج مع البيئة الحقيقية اختار AR، ولو عزل كامل في عالم رقمي اختار VR" class="bg-gray-50 border border-gray-200 rounded-xl p-2" placeholder="مفتاح سؤال الامتحان 3">
+        </div>
+      </div>
+
+      <!-- Output Zone 1: Admin Native Scheduling Packages -->
+      <div class="space-y-3">
+        <h3 class="font-black text-sm text-brand-navy">👑 أولاً: جروبات بصلاحية Admin — تحضير وتذكير الجدولة الأصلية (Native Group Scheduling)</h3>
+        <div id="adminNativeScheduleBox" class="grid grid-cols-1 gap-4 text-xs"></div>
+      </div>
+
+      <!-- Output Zone 2: Assisted Staging Batches (Max 5 Member Groups per Batch) -->
+      <div class="space-y-3">
+        <h3 class="font-black text-sm text-brand-navy">🧭 ثانياً: جروبات بصلاحية Member — وضع Assisted Staging (دفعات 5 جروبات كحد أقصى + فواصل زمنية)</h3>
+        <div id="assistedStagingBatchesBox" class="space-y-4 text-xs"></div>
+      </div>
+
+      <!-- Output Zone 3: Protected / Skipped Groups (Uncertain or Circuit-Locked) -->
+      <div id="skippedGroupsContainer" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-2 text-xs">
+        <h4 class="font-black text-amber-900">🛡️ جروبات محمية تم تخطيها تلقائياً لمنع التكرار أو الحظر:</h4>
+        <div id="skippedGroupsBox" class="space-y-1.5"></div>
+      </div>
+    </section>
+
   </main>
 
   <footer class="bg-white border-t border-gray-200 py-4 px-4 text-xs text-gray-500">
     <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-      <div class="font-bold text-brand-navy">مقر شركة الإيجنتس — م. عبدالرحمن الصبيحي (Multi-Tenant SaaS ERP v2.2.2)</div>
+      <div class="font-bold text-brand-navy">مقر شركة الإيجنتس — م. عبدالرحمن الصبيحي (Multi-Tenant SaaS ERP v2.5.0)</div>
       <div class="text-brand-purple font-extrabold">البرمجة في أمان مع المهندس عبدالرحمن</div>
       <div class="text-[11px] text-gray-400 font-poppins">Cloudflare Pages Zero-Cost Architecture</div>
     </div>

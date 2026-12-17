@@ -35,6 +35,12 @@ import {
   computePostUtilityScore,
   recommendOptimalCairoSlots,
 } from '../public/js/modules/or-optimizer.js';
+import {
+  MAX_ASSISTED_BATCH_SIZE,
+  SafeDistributionCircuitBreaker,
+  buildSafeGroupDistributionPlan,
+  evaluateNightBlackout,
+} from '../public/js/modules/safe-group-distributor.js';
 import { createErpServer } from '../server/local-studio-server.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -393,4 +399,92 @@ test('7. Phase 4 Multi-Format Packages (Text, Image, Carousel, MCQ) & Content In
     assert.equal(gate.score, 100);
   }
 });
+
+test('8. Phase 5 Safe Group Distributor enforces unique per-group copy, link-in-comment-only, batches of 5, night blackout (22:00-07:00), UNCERTAIN lock, and 48h Circuit Breaker', () => {
+  const sampleGroups = [
+    { groupId: 'G-ADM-1', groupName: 'جروب هبسطهالك الرسمي', url: 'https://www.facebook.com/groups/g1', role: 'Admin', linkPolicy: 'جدولة أصلية', status: 'ACTIVE' },
+    { groupId: 'G-MEM-1', groupName: 'جروب بكالوريا القاهرة', url: 'https://www.facebook.com/groups/g2', role: 'Member', linkPolicy: 'الرابط في أول كومنت', status: 'ACTIVE' },
+    { groupId: 'G-MEM-2', groupName: 'جروب بكالوريا الجيزة', url: 'https://www.facebook.com/groups/g3', role: 'Member', linkPolicy: 'بدون روابط دعائية', status: 'ACTIVE' },
+    { groupId: 'G-MEM-3', groupName: 'جروب بكالوريا الإسكندرية', url: 'https://www.facebook.com/groups/g4', role: 'Member', linkPolicy: 'الرابط في أول تعليق', status: 'ACTIVE' },
+    { groupId: 'G-MEM-4', groupName: 'جروب بكالوريا الدلتا', url: 'https://www.facebook.com/groups/g5', role: 'Member', linkPolicy: 'الرابط في أول كومنت', status: 'ACTIVE' },
+    { groupId: 'G-MEM-5', groupName: 'جروب بكالوريا الصعيد', url: 'https://www.facebook.com/groups/g6', role: 'Member', linkPolicy: 'الرابط في أول كومنت', status: 'ACTIVE' },
+    { groupId: 'G-MEM-6', groupName: 'جروب مسار الهندسة والحاسب', url: 'https://www.facebook.com/groups/g7', role: 'Member', linkPolicy: 'الرابط في أول كومنت', status: 'ACTIVE' },
+  ];
+
+  // 8a: Daytime Cairo (16:30+02:00) allows staging, separates Admin vs Member, batches Member into max 5 + 1, and produces unique zero-link bodies
+  const daytimeCairo = new Date('2026-12-17T16:30:00+02:00');
+  const cb = new SafeDistributionCircuitBreaker();
+  const plan = buildSafeGroupDistributionPlan({
+    groups: sampleGroups,
+    reelUrl: 'https://www.facebook.com/reel/1782745596778035',
+    circuitBreaker: cb,
+    now: daytimeCairo,
+  });
+
+  assert.equal(plan.nightBlackout.inBlackout, false);
+  assert.equal(plan.adminNativePackages.length, 1);
+  assert.equal(plan.adminNativePackages[0].mode, 'NATIVE_ADMIN_SCHEDULE');
+  assert.equal(plan.assistedBatches.length, 2);
+  assert.equal(plan.assistedBatches[0].groupCount, MAX_ASSISTED_BATCH_SIZE); // 5
+  assert.equal(plan.assistedBatches[1].groupCount, 1);
+  assert.equal(plan.assistedBatches[0].canStageNow, true);
+
+  assert.equal(plan.uniquenessAudit.totalGenerated, 7);
+  assert.equal(plan.uniquenessAudit.zeroCopyPasteVerified, true);
+  assert.equal(plan.uniquenessAudit.zeroLinksInPostBodyVerified, true);
+
+  // Verify zero exact duplicates, brand spelling & closing in every post body, and link isolated to firstComment (unless group forbids all links)
+  const allDrafts = [...plan.adminNativePackages, ...plan.assistedBatches.flatMap((b) => b.items)];
+  const uniqueBodies = new Set(allDrafts.map((d) => d.postBody));
+  assert.equal(uniqueBodies.size, 7);
+  for (const d of allDrafts) {
+    assert.equal(/https?:\/\//i.test(d.postBody), false, 'Post body must NEVER contain URLs');
+    assert.ok(d.postBody.endsWith(CLOSING));
+    if (d.groupId === 'G-MEM-2') {
+      assert.equal(/https?:\/\//i.test(d.firstComment), false, 'No-links group must omit URL even in comment');
+    } else {
+      assert.ok(d.firstComment.includes('https://www.facebook.com/reel/1782745596778035'));
+    }
+  }
+
+  // 8b: Nighttime Blackout (23:15 Cairo & 03:30 Cairo) strictly blocks Assisted Staging
+  const nightLate = new Date('2026-12-17T23:15:00+02:00');
+  const nightEarly = new Date('2026-12-18T03:30:00+02:00');
+  assert.equal(evaluateNightBlackout(nightLate).inBlackout, true);
+  assert.equal(evaluateNightBlackout(nightEarly).inBlackout, true);
+  const nightPlan = buildSafeGroupDistributionPlan({ groups: sampleGroups, circuitBreaker: cb, now: nightLate });
+  assert.equal(nightPlan.assistedBatches[0].canStageNow, false);
+
+  // 8c: UNCERTAIN state permanently skips retries until manual verification
+  cb.recordEvent({ type: 'POST_UNCERTAIN', groupId: 'G-MEM-1', now: daytimeCairo });
+  assert.equal(cb.canDistributeToGroup(sampleGroups[1], daytimeCairo).allowed, false);
+  assert.equal(cb.canDistributeToGroup(sampleGroups[1], daytimeCairo).code, 'E_UNCERTAIN_NO_RETRY');
+  const planWithUncertain = buildSafeGroupDistributionPlan({ groups: sampleGroups, circuitBreaker: cb, now: daytimeCairo });
+  assert.equal(planWithUncertain.skippedGroups.length, 1);
+  assert.equal(planWithUncertain.skippedGroups[0].groupId, 'G-MEM-1');
+
+  cb.recordEvent({ type: 'MANUAL_RESOLVE_UNCERTAIN', groupId: 'G-MEM-1', now: daytimeCairo });
+  assert.equal(cb.canDistributeToGroup(sampleGroups[1], daytimeCairo).allowed, true);
+
+  // 8d: 3 consecutive group rejections open 48h Circuit Breaker; auto-recovers after 48h+1m
+  cb.recordEvent({ type: 'GROUP_REJECTED', groupId: 'G-MEM-1', now: daytimeCairo });
+  cb.recordEvent({ type: 'GROUP_REJECTED', groupId: 'G-MEM-2', now: daytimeCairo });
+  assert.equal(cb.isCircuitOpen(daytimeCairo), false);
+  cb.recordEvent({ type: 'GROUP_REJECTED', groupId: 'G-MEM-3', now: daytimeCairo });
+  assert.equal(cb.isCircuitOpen(daytimeCairo), true);
+  assert.equal(cb.getStatus(daytimeCairo).remainingHours, 48);
+
+  const lockedPlan = buildSafeGroupDistributionPlan({ groups: sampleGroups, circuitBreaker: cb, now: daytimeCairo });
+  assert.equal(lockedPlan.skippedGroups.length, 7);
+  assert.equal(lockedPlan.skippedGroups[0].code, 'E_CIRCUIT_OPEN_48H');
+
+  const after49Hours = new Date(daytimeCairo.getTime() + 49 * 3600 * 1000);
+  assert.equal(cb.isCircuitOpen(after49Hours), false);
+
+  // 8e: Single Automated Behavior Warning immediately triggers 48h Circuit Breaker lock
+  cb.recordEvent({ type: 'AUTOMATED_BEHAVIOR_WARNING', now: after49Hours });
+  assert.equal(cb.isCircuitOpen(after49Hours), true);
+  assert.equal(cb.getStatus(after49Hours).statusLabel, 'CIRCUIT_OPEN_48H');
+});
+
 

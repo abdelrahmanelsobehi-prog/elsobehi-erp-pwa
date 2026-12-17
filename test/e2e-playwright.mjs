@@ -86,8 +86,33 @@ async function runE2E() {
     assert.ok(recHtml.includes('22:30'));
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'erp-v2-or-optimizer.png'), fullPage: true });
 
+    // 4.5 Test Phase 5 Safe Group Distributor & 48h Anti-Ban Circuit Breaker
+    await page.click('#btn-tab-safe-groups');
+    await page.waitForSelector('#groupsRegistryTableBody tr');
+    const adminCardsText = await page.textContent('#adminNativeScheduleBox');
+    assert.ok(adminCardsText.includes('GRP-BAC-01'));
+    const batchesText = await page.textContent('#assistedStagingBatchesBox');
+    assert.ok(batchesText.includes('الدفعة #1'));
+    assert.ok(batchesText.includes('الدفعة #2'));
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'erp-v2-safe-group-distributor.png'), fullPage: true });
+
+    // Mark GRP-BAC-02 as UNCERTAIN -> verify skippedGroupsContainer activates
+    await page.click('[data-mark-uncertain="GRP-BAC-02"]');
+    const skippedText = await page.textContent('#skippedGroupsBox');
+    assert.ok(skippedText.includes('E_UNCERTAIN_NO_RETRY'));
+
+    // Trigger Automated Behavior Warning -> verify 48h Circuit Breaker lock activates
+    await page.click('#btnReportAutoWarning');
+    const cbBadgeText = await page.textContent('#circuitStatusBadge');
+    assert.ok(cbBadgeText.includes('CIRCUIT_OPEN_48H'));
+    await page.click('#btnResetCircuitBreaker');
+    const cbResetText = await page.textContent('#circuitStatusBadge');
+    assert.equal(cbResetText.trim(), 'HEALTHY_CLOSED');
+
     // 5. Test Quality Gate & Multi-Tenant SaaS Provisioning
     await page.click('#btn-tab-autopilot');
+    const pluginsStat = await page.textContent('#statPluginsActive');
+    assert.equal(pluginsStat.trim(), '8 / 8 ACTIVE');
     await page.click('#btnRunQualityGate');
     const gateRes = await page.textContent('#gateResult');
     assert.ok(gateRes.includes('100%'));
@@ -102,7 +127,7 @@ async function runE2E() {
     assert.ok(isolatedQueueText.includes('طابور النشر فارغ لهذا المستأجر'));
 
     assert.equal(pageErrors.length, 0, `Unexpected browser runtime errors: ${pageErrors.join('; ')}`);
-    console.log('E2E_PLAYWRIGHT_PASS: All 7 SaaS ERP modules verified in headless Chromium with 0 runtime errors!');
+    console.log('E2E_PLAYWRIGHT_PASS: All 8 SaaS ERP modules verified in headless Chromium with 0 runtime errors!');
   } finally {
     await browser.close();
     await new Promise((resolve) => srv.close(resolve));
