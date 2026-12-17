@@ -54,9 +54,29 @@ async function runE2E() {
     assert.ok(mcqCaption.includes('(أ)') && mcqCaption.includes('البرمجة في أمان مع المهندس عبدالرحمن'));
     await page.click('#btnQueueMcqPost');
     await page.click('#btnBuildCarousel');
+    // Schedule a pure TEXT_POST via Universal Multi-Format Composer
+    await page.selectOption('#compFormatSelect', 'TEXT_POST');
+    await page.click('#btnScheduleMultiFormat');
     await page.selectOption('#seasonalTemplateSelect', 'ramadan');
     await page.click('#btnGenerateSeasonal');
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'erp-v2-omnichannel-mcq.png'), fullPage: true });
+
+    // 3.5 Test Phase 4 Content Intelligence & Viral Idea Generator + 1-Click Schedule
+    await page.click('#btn-tab-content-intel');
+    await page.fill('#intelCustomTrendInput', 'وكلاء الذكاء الاصطناعي وامتحان الجمعة');
+    await page.click('#btnGenerateViralIdeas');
+    await page.waitForSelector('[data-oneclick-idea="0"]');
+    const ideasText = await page.textContent('#viralIdeasGrid');
+    assert.ok(ideasText.includes('وكلاء الذكاء الاصطناعي وامتحان الجمعة'));
+    assert.ok(ideasText.includes('Quality Gate: 100%'));
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'erp-v2-content-intelligence.png'), fullPage: true });
+    await page.click('[data-oneclick-idea="0"]');
+
+    // Verify 1-click Viral Idea + Text Post landed in Publishing_Queue with 100% Gate
+    await page.click('#btn-tab-dashboard');
+    const queueText = await page.textContent('#publishingQueueBody');
+    assert.ok(queueText.includes('JOB-VIRAL-'));
+    assert.ok(queueText.includes('TEXT_POST'));
 
     // 4. Test Operations Research Timing Optimizer
     await page.click('#btn-tab-or-optimizer');

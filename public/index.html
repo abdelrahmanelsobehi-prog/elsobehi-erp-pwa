@@ -139,7 +139,10 @@
         <span>🎙️</span> الاستوديو والرفع الشامل
       </button>
       <button data-tab="tab-omnichannel" id="btn-tab-omnichannel" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-brand-purple flex items-center gap-1.5 whitespace-nowrap">
-        <span>🌐</span> المحتوى الشامل وبنك الأسئلة
+        <span>🌐</span> المؤلف الشامل وبنك الأسئلة
+      </button>
+      <button data-tab="tab-content-intel" id="btn-tab-content-intel" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-brand-purple flex items-center gap-1.5 whitespace-nowrap">
+        <span>🧠</span> ذكاء المحتوى والأفكار الفيرال
       </button>
       <button data-tab="tab-tiktok" id="btn-tab-tiktok" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-brand-purple flex items-center gap-1.5 whitespace-nowrap">
         <span>🎵</span> موديول تيك توك (#4)
@@ -458,8 +461,69 @@
     <!-- ===================================================== -->
     <section id="tab-omnichannel" class="tab-content space-y-6">
       <div>
-        <h2 class="text-lg font-black text-brand-navy">محرك المحتوى متعدد القنوات وبنك الأسئلة التفاعلي (Omnichannel Content Engine)</h2>
-        <p class="text-xs text-gray-500">يتجاوز الفيديو ليشمل: بوستات الأسئلة التفاعلية لرفع الريتش (أ/ب/ج/د)، الكاروسيل (2–10 شرائح)، الستوريز المجدولة، والحملات الموسمية الآلية.</p>
+        <h2 class="text-lg font-black text-brand-navy">المؤلف الشامل لجميع صيغ المحتوى وبنك الأسئلة التفاعلي (All-Format Omnichannel Publisher)</h2>
+        <p class="text-xs text-gray-500">نشر وجدولة جميع الصيغ: البوستات النصية (TEXT_POST)، الصور والإنفوجرافيك (IMAGE_POST)، الكاروسيل (CAROUSEL_POST)، أسئلة البنك التفاعلية (MCQ_POST)، الستوريز، والريلز.</p>
+      </div>
+
+      <!-- Universal Multi-Format Post Composer -->
+      <div class="bg-white p-6 rounded-2xl border border-brand-purple/20 shadow-sm space-y-4 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-black text-sm text-brand-navy flex items-center gap-2">
+            <span>✍️</span> المؤلف الموحد للنشر المباشر عبر جميع الصيغ (Universal Multi-Format Composer)
+          </h3>
+          <span class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 font-bold">متوافق 100% مع محرك النشر v2.4</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block font-bold text-gray-700 mb-1">صيغة المحتوى (format_type):</label>
+            <select id="compFormatSelect" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2 font-bold">
+              <option value="TEXT_POST">✍️ بوست نصي نقاشي (TEXT_POST)</option>
+              <option value="IMAGE_POST">🖼️ بوست صورة / إنفوجرافيك (IMAGE_POST)</option>
+              <option value="CAROUSEL_POST">🎠 كاروسيل متعدد الشرائح (CAROUSEL_POST)</option>
+              <option value="MCQ_POST">🎯 بوست سؤال تفاعلي (MCQ_POST)</option>
+              <option value="SHORT_9_16">🎬 ريل / شورتس فيديو (SHORT_9_16)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-gray-700 mb-1">المنصة المستهدفة:</label>
+            <select id="compPlatformSelect" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2 font-bold">
+              <option value="facebook">Facebook Page</option>
+              <option value="instagram">Instagram</option>
+              <option value="youtube">YouTube</option>
+              <option value="tiktok">TikTok</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-gray-700 mb-1">موعد النشر (توقيت القاهرة):</label>
+            <input id="compScheduleInput" type="text" value="2026-12-18T17:00:00+02:00" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2 font-poppins" dir="ltr">
+          </div>
+          <div>
+            <label class="block font-bold text-gray-700 mb-1">معرفات Drive للصور/الغلاف:</label>
+            <input id="compThumbIdInput" type="text" placeholder="فارغ للنصي | id1,id2 للكاروسيل" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2 font-poppins" dir="ltr">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="compTitleInput" type="text" value="سؤال نقاشي لأبطال تانية بكالوريا — إيه أكتر جزئية محتاجة تبسيط؟" placeholder="عنوان المنشور" class="sm:col-span-2 bg-gray-50 border border-gray-200 rounded-xl p-2 font-bold">
+          <input id="compVideoIdInput" type="text" placeholder="video_drive_id (للريلز فقط)" class="bg-gray-50 border border-gray-200 rounded-xl p-2 font-poppins" dir="ltr">
+        </div>
+
+        <textarea id="compCaptionInput" rows="4" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 leading-relaxed">سؤال سريع لكل بطل في تانية بكالوريا 2027 💬
+قبل ما ننزل بوست المراجعة القادم، إيه أكتر نقطة في الدرس الأول تحب نعملها مثال عملي إضافي؟
+
+البرمجة في أمان مع المهندس عبدالرحمن</textarea>
+
+        <input id="compCommentInput" type="text" value="اكتب سؤالك في الكومنتات وبقرا كل التعليقات بنفسي 👇" placeholder="التعليق الأول المثبت (إلزامي)" class="w-full bg-teal-50/40 border border-teal-200 rounded-xl p-2.5 font-bold text-brand-navy">
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnScheduleMultiFormat" class="flex-1 py-2.5 bg-brand-navy hover:bg-brand-purple text-white font-extrabold rounded-xl shadow transition">
+            🚀 فحص بوابة الجودة والجدولة الفورية في الطابور
+          </button>
+          <button id="btnCopyMultiFormatTsv" class="px-4 py-2.5 bg-brand-teal text-brand-navy font-extrabold rounded-xl shadow transition">
+            📋 نسخ صف Publishing_Queue للشيت
+          </button>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -712,6 +776,52 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 8: CONTENT INTELLIGENCE & VIRAL IDEA GENERATOR    -->
+    <!-- ===================================================== -->
+    <section id="tab-content-intel" class="tab-content space-y-6">
+      <div class="bg-gradient-to-r from-brand-navy via-brand-purple to-brand-navy text-white p-6 rounded-2xl shadow-md space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-brand-teal text-brand-navy">Phase 4 • Content Intelligence AI</span>
+            <h2 class="text-lg font-black mt-1">🧠 ذكاء المحتوى ومولد الأفكار الفيرال (Content Intelligence & Viral Idea Generator)</h2>
+            <p class="text-xs text-gray-200">يحلل أعلى منشورات الصفحة/القناة احتفاظاً وتفاعلاً ويدمجها مع الترندات الحالية لتوليد حزم بوستات وريلز جاهزة بالهوكات والجدولة بنقرة واحدة.</p>
+          </div>
+        </div>
+
+        <!-- Channel Intelligence KPI Strip -->
+        <div id="intelKpiStrip" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"></div>
+      </div>
+
+      <!-- Trend & Format Controls -->
+      <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm grid grid-cols-1 md:grid-cols-4 gap-3 text-xs items-end">
+        <div class="md:col-span-2">
+          <label class="block font-bold text-gray-700 mb-1">🔥 اختر الترند التعليمي / التقني الحالي:</label>
+          <select id="intelTrendSelect" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 font-bold"></select>
+        </div>
+        <div>
+          <label class="block font-bold text-gray-700 mb-1">✨ أو أدخل كلمة ترند مخصصة:</label>
+          <input id="intelCustomTrendInput" type="text" placeholder="مثال: شرائح الذكاء الاصطناعي أو ليلة الامتحان" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5">
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="intelFormatFilter" class="bg-gray-50 border border-gray-200 rounded-xl p-2.5 font-bold">
+            <option value="ALL">كل الصيغ (5)</option>
+            <option value="SHORT_9_16">ريلز فقط</option>
+            <option value="CAROUSEL_POST">كاروسيل</option>
+            <option value="TEXT_POST">بوست نصي</option>
+            <option value="IMAGE_POST">إنفوجرافيك</option>
+            <option value="MCQ_POST">سؤال تفاعلي</option>
+          </select>
+          <button id="btnGenerateViralIdeas" class="flex-1 py-2.5 px-3 bg-brand-teal hover:bg-brand-teal/90 text-brand-navy font-extrabold rounded-xl shadow whitespace-nowrap">
+            ⚡ توليد الأفكار
+          </button>
+        </div>
+      </div>
+
+      <!-- Generated Viral Ideas Cards Grid -->
+      <div id="viralIdeasGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
     </section>
 
   </main>

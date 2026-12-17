@@ -1,10 +1,9 @@
 /**
- * Isomorphic Commercial SaaS Quality Gate & Dual-Mode Approval State Machine.
- * Enforces Zero-Silent-Failures, tenant-aware brand guardrails, and Dual Execution Mode:
- * - HUMAN_CONFIRM: requires explicit Confirm gates across stages (RAW -> EDIT -> COPY -> FOUNDER_APPROVE)
- * - CONDITIONAL_AUTOPILOT: auto-promotes & arms ONLY when Quality Gate score === 100%
+ * Isomorphic Commercial SaaS Quality Gate & Dual-Mode Approval State Machine (v2.4 Multi-Format).
+ * Supports ALL content formats: REEL_SHORT / SHORT_9_16, TEXT_POST, IMAGE_POST / STATIC_POST,
+ * CAROUSEL_POST (2..10 comma-separated Drive IDs), MCQ_POST / MCQ_POLL, STORY_9_16, SEASONAL_CAMPAIGN.
  */
-const FORBIDDEN_LEGACY_BRAND_CODES = [99, 111, 100, 101, 50, 119, 111, 114, 107]; // legacy brand guard
+const FORBIDDEN_LEGACY_BRAND_CODES = [99, 111, 100, 101, 50, 119, 111, 114, 107];
 const FORBIDDEN_LEGACY_BRAND = String.fromCharCode(...FORBIDDEN_LEGACY_BRAND_CODES);
 const MISSPELLED_BARMAJA_REGEX = /(?:ال)?برم(?:\u0651|م+)ج/u;
 const VALID_DRIVE_ID_REGEX = /^[A-Za-z0-9_-]{3,}$/;
@@ -12,9 +11,14 @@ const PLACEHOLDER_REGEX = /^(null|undefined|none|n\/a|na|todo|tbd|-)$/i;
 const SUPPORTED_PLATFORMS = new Set(['youtube', 'facebook', 'instagram', 'tiktok']);
 const SUPPORTED_CONTENT_TYPES = new Set([
   'REEL_SHORT',
+  'SHORT_9_16',
+  'VIDEO_16_9',
+  'TEXT_POST',
   'STATIC_POST',
+  'IMAGE_POST',
   'CAROUSEL_POST',
   'MCQ_POLL',
+  'MCQ_POST',
   'STORY_9_16',
   'SEASONAL_CAMPAIGN',
 ]);
@@ -32,6 +36,13 @@ export function isValidAssetId(val) {
   return VALID_DRIVE_ID_REGEX.test(s);
 }
 
+export function parseSlideAssetIds(raw) {
+  return String(raw ?? '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
 export function evaluateContentQualityGate(item, tenantBrandRules = {}) {
   const rules = {
     enforceSingleMeemBarmaja: tenantBrandRules.enforceSingleMeemBarmaja ?? true,
@@ -46,7 +57,7 @@ export function evaluateContentQualityGate(item, tenantBrandRules = {}) {
     checks.push({ code, labelAr, passed: Boolean(passed), error: passed ? null : errorMsg });
   };
 
-  const contentType = String(item?.contentType || 'REEL_SHORT').trim().toUpperCase();
+  const rawType = String(item?.contentType || item?.formatType || item?.format_type || 'REEL_SHORT').trim().toUpperCase();
   const platform = String(item?.platform || '').trim().toLowerCase();
   const title = String(item?.title || '').trim();
   const caption = String(item?.caption || item?.caption_description || '').trim();
@@ -58,8 +69,8 @@ export function evaluateContentQualityGate(item, tenantBrandRules = {}) {
   addCheck(
     'CHK_CONTENT_TYPE',
     'نوع المحتوى صالح',
-    SUPPORTED_CONTENT_TYPES.has(contentType),
-    `نوع محتوى غير مدعوم: ${contentType}`
+    SUPPORTED_CONTENT_TYPES.has(rawType),
+    `نوع محتوى غير مدعوم: ${rawType}`
   );
 
   addCheck(
@@ -69,8 +80,17 @@ export function evaluateContentQualityGate(item, tenantBrandRules = {}) {
     `منصة غير صالحة: ${platform || '(فارغ)'}`
   );
 
-  const needsVideo = contentType === 'REEL_SHORT' || Boolean(item?.requiresVideo);
-  if (needsVideo) {
+  if (rawType === 'TEXT_POST') {
+    addCheck(
+      'CHK_TEXT_PLATFORM_COMPAT',
+      'توافق البوست النصي مع المنصة',
+      platform === 'facebook',
+      'البوست النصي بدون صورة مدعوم على فيسبوك فقط؛ لإنستجرام استخدم IMAGE_POST أو MCQ_POST مع بطاقة صورة'
+    );
+  }
+
+  const isVideo = rawType === 'REEL_SHORT' || rawType === 'SHORT_9_16' || rawType === 'VIDEO_16_9' || Boolean(item?.requiresVideo);
+  if (isVideo) {
     addCheck(
       'CHK_VIDEO_ASSET',
       'معرف الفيديو على Drive صالح ومتاح',
@@ -79,10 +99,26 @@ export function evaluateContentQualityGate(item, tenantBrandRules = {}) {
     );
   }
 
-  if (rules.requireThumbDriveId && contentType !== 'MCQ_POLL') {
+  if (rawType === 'CAROUSEL_POST') {
+    const slideIds = parseSlideAssetIds(thumbDriveId);
+    const hasSlidesArray = Array.isArray(item?.slides) && item.slides.length >= 2 && item.slides.length <= 10;
+    const validCsvSlides = slideIds.length >= 2 && slideIds.length <= 10 && slideIds.every(isValidAssetId);
+    const validSingleFallback = hasSlidesArray && isValidAssetId(thumbDriveId);
+    addCheck(
+      'CHK_CAROUSEL_ASSETS',
+      'شرائح الكاروسيل (2 إلى 10 صور) صالحة',
+      validCsvSlides || validSingleFallback,
+      'الكاروسيل يتطلب من 2 إلى 10 معرفات صور صالحة على Drive مفصولة بفاصلة'
+    );
+  } else if (
+    rules.requireThumbDriveId &&
+    rawType !== 'TEXT_POST' &&
+    rawType !== 'MCQ_POLL' &&
+    !(rawType === 'MCQ_POST' && platform === 'facebook' && !thumbDriveId)
+  ) {
     addCheck(
       'CHK_THUMB_ASSET',
-      'معرف الغلاف/الثمبنيل على Drive صالح',
+      'معرف الصورة / الثمبنيل على Drive صالح',
       isValidAssetId(thumbDriveId) && item?.thumbReachable !== false,
       `thumb_drive_id مفقود أو غير صالح: "${thumbDriveId || '(فارغ)'}"`
     );
@@ -97,7 +133,7 @@ export function evaluateContentQualityGate(item, tenantBrandRules = {}) {
 
   addCheck('CHK_CAPTION', 'نص المحتوى / الكابشن معبأ', Boolean(caption), 'الكابشن مفقود أو فارغ');
 
-  if (rules.requirePinnedComment && contentType !== 'STORY_9_16') {
+  if (rules.requirePinnedComment && rawType !== 'STORY_9_16') {
     addCheck(
       'CHK_PINNED_COMMENT',
       'التعليق الأول المثبت (pinned_comment) غير فارغ',
@@ -168,11 +204,6 @@ export function evaluateContentQualityGate(item, tenantBrandRules = {}) {
   };
 }
 
-/**
- * Dual-Mode Workflow Decision Engine:
- * - HUMAN_CONFIRM: requires explicit human confirmation per stage; blocks final publish until humanApproved === true AND gate.ok === true
- * - CONDITIONAL_AUTOPILOT: auto-approves & arms immediately if and only if gate.score === 100 && gate.ok === true; otherwise routes to BLOCKED_QUALITY_GATE alert!
- */
 export function evaluateExecutionDecision({
   item,
   executionMode = 'HUMAN_CONFIRM',
@@ -206,7 +237,6 @@ export function evaluateExecutionDecision({
     };
   }
 
-  // HUMAN_CONFIRM mode
   const requiredStages = PIPELINE_STAGES.map((s) => s.id);
   const missingStages = requiredStages.filter((s) => !humanConfirmedStages.includes(s));
 
@@ -219,9 +249,10 @@ export function evaluateExecutionDecision({
       missingStages,
       errors: [],
       errorCodes: [],
-      reasonAr: missingStages.length > 0
-        ? `بانتظار زر التأكيد البشري (Confirm) للمرحلة: ${missingStages[0]}`
-        : 'بانتظار اعتماد المهندس النهائي (Confirm Publish)',
+      reasonAr:
+        missingStages.length > 0
+          ? `بانتظار زر التأكيد البشري (Confirm) للمرحلة: ${missingStages[0]}`
+          : 'بانتظار اعتماد المهندس النهائي (Confirm Publish)',
     };
   }
 

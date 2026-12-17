@@ -161,11 +161,113 @@ export function buildCarouselPostPackage({
     title: String(title || '').trim(),
     slideCount: normalizedSlides.length,
     slides: normalizedSlides,
-    thumbDriveId: normalizedSlides[0].thumbDriveId,
+    thumbDriveId: normalizedSlides.map((s) => s.thumbDriveId).join(','),
     caption,
     pinnedComment: ctaComment,
     scheduledAtCairo,
   };
+}
+
+/**
+ * Builds a Text Post package (`TEXT_POST` — Facebook Page feed post + first comment).
+ */
+export function buildTextPostPackage({
+  title,
+  body,
+  platform = 'facebook',
+  pinnedComment = 'اكتب رأيك أو سؤالك في الكومنتات وهرد عليك بنفسي 👇',
+  scheduledAtCairo = '2026-12-18T17:00:00+02:00',
+  closingPhrase = DEFAULT_BRAND_CLOSING,
+} = {}) {
+  if (!String(title || '').trim() || !String(body || '').trim()) {
+    throw new Error('عنوان ونص البوست النصي مطلوبان');
+  }
+  const cleanBody = String(body).trim();
+  const caption = cleanBody.includes(closingPhrase) ? cleanBody : `${cleanBody}\n\n${closingPhrase}`;
+  return {
+    contentType: 'TEXT_POST',
+    platform,
+    title: String(title).trim(),
+    videoDriveId: '',
+    thumbDriveId: '',
+    caption,
+    pinnedComment: String(pinnedComment || '').trim(),
+    scheduledAtCairo,
+  };
+}
+
+/**
+ * Builds a Single Image / Infographic Post package (`IMAGE_POST` — Facebook & Instagram).
+ */
+export function buildImagePostPackage({
+  title,
+  body,
+  thumbDriveId,
+  platform = 'facebook',
+  pinnedComment = 'نزّل الصورة للمراجعة واكتب «تم» لو الفكرة وصلتك 100% 👇',
+  scheduledAtCairo = '2026-12-18T18:30:00+02:00',
+  closingPhrase = DEFAULT_BRAND_CLOSING,
+} = {}) {
+  if (!String(title || '').trim() || !String(body || '').trim() || !String(thumbDriveId || '').trim()) {
+    throw new Error('بوست الصورة يتطلب العنوان والنص ومعرف الصورة على Drive');
+  }
+  const cleanBody = String(body).trim();
+  const caption = cleanBody.includes(closingPhrase) ? cleanBody : `${cleanBody}\n\n${closingPhrase}`;
+  return {
+    contentType: 'IMAGE_POST',
+    platform,
+    title: String(title).trim(),
+    videoDriveId: '',
+    thumbDriveId: String(thumbDriveId).trim(),
+    caption,
+    pinnedComment: String(pinnedComment || '').trim(),
+    scheduledAtCairo,
+  };
+}
+
+/**
+ * Converts any multi-format ERP job into the exact 20-column TSV row of `HQ_Master_DB -> Publishing_Queue`.
+ */
+export function formatJobAsPublishingQueueTsvRow(job, { projectId = 'proj_bac_2027', lessonCode = '1-1' } = {}) {
+  const formatMap = {
+    REEL_SHORT: 'SHORT_9_16',
+    SHORT_9_16: 'SHORT_9_16',
+    VIDEO_16_9: 'VIDEO_16_9',
+    TEXT_POST: 'TEXT_POST',
+    IMAGE_POST: 'IMAGE_POST',
+    STATIC_POST: 'IMAGE_POST',
+    CAROUSEL_POST: 'CAROUSEL_POST',
+    MCQ_POLL: 'MCQ_POST',
+    MCQ_POST: 'MCQ_POST',
+  };
+  const rawFmt = String(job?.contentType || job?.formatType || 'SHORT_9_16').toUpperCase();
+  const fmt = formatMap[rawFmt] || rawFmt;
+  const jobId = String(job?.jobId || `JOB-${Date.now().toString(36).toUpperCase()}`);
+  const platform = String(job?.platform || 'facebook').toLowerCase();
+  const cleanCell = (v) => String(v ?? '').replace(/\t/g, ' ').replace(/\r?\n/g, ' ⏎ ');
+
+  return [
+    jobId,
+    `${projectId}:${lessonCode}:${jobId.toLowerCase()}:${platform}:v1`,
+    projectId,
+    lessonCode,
+    String(job?.reelNo || '0'),
+    fmt,
+    platform,
+    String(job?.videoDriveId || ''),
+    String(job?.thumbDriveId || ''),
+    cleanCell(job?.title),
+    cleanCell(job?.caption),
+    cleanCell(job?.tagsCsv || 'البرمجة, هبسطهالك, تانية بكالوريا'),
+    cleanCell(job?.playlistName || ''),
+    cleanCell(job?.pinnedComment),
+    String(job?.scheduledAtCairo || ''),
+    'APPROVED',
+    'QUEUED',
+    '',
+    '0',
+    '',
+  ].join('\t');
 }
 
 /**
@@ -320,7 +422,12 @@ export function generateSeasonalCampaignSchedule({
         title: item.title,
         caption: `${item.body}\n\n${closingPhrase}`,
         pinnedComment: item.pinnedComment,
-        thumbDriveId: `tpl_${templateId}_thumb`,
+        thumbDriveId:
+          item.contentType === 'CAROUSEL_POST'
+            ? `tpl_${templateId}_s1,tpl_${templateId}_s2,tpl_${templateId}_s3`
+            : item.contentType === 'TEXT_POST'
+              ? ''
+              : `tpl_${templateId}_thumb`,
         videoDriveId: item.contentType === 'REEL_SHORT' ? `tpl_${templateId}_video` : '',
         scheduledAtCairo,
       });

@@ -18,11 +18,18 @@ import {
 import {
   auditQuestionBank,
   buildCarouselPostPackage,
+  buildImagePostPackage,
   buildScheduledStoryPackage,
+  buildTextPostPackage,
   buildTikTokDirectPostRequest,
+  formatJobAsPublishingQueueTsvRow,
   generateMcqReachBoosterPost,
   generateSeasonalCampaignSchedule,
 } from '../public/js/modules/omnichannel-engine.js';
+import {
+  analyzeChannelIntelligence,
+  generateViralContentIdeas,
+} from '../public/js/modules/content-intelligence.js';
 import {
   analyzePipelineBottlenecks,
   computePostUtilityScore,
@@ -321,3 +328,69 @@ test('6. Operations Research Timing Optimizer & Local Studio Server health endpo
     await new Promise((resolve) => srv.close(resolve));
   }
 });
+
+test('7. Phase 4 Multi-Format Packages (Text, Image, Carousel, MCQ) & Content Intelligence Viral Idea Generator pass 100% Quality Gate', async () => {
+  const bankRaw = await fs.readFile(QUESTION_BANK_PATH, 'utf8');
+  const bank = JSON.parse(bankRaw);
+
+  // 7a: Text Post & Image Post builders + 20-column TSV serializer
+  const txtPkg = buildTextPostPackage({
+    title: 'سؤال نقاشي لأبطال بكالوريا',
+    body: 'إيه أكتر جزئية في الدرس الأول محتاجة مثال إضافي؟',
+    platform: 'facebook',
+  });
+  assert.equal(evaluateContentQualityGate(txtPkg).ok, true);
+  assert.equal(evaluateContentQualityGate({ ...txtPkg, platform: 'instagram' }).ok, false);
+
+  const imgPkg = buildImagePostPackage({
+    title: 'إنفوجرافيك الفرق بين AR وVR',
+    body: 'مقارنة بصرية حاسمة في جدول واحد.',
+    thumbDriveId: 'drv_info_ar_vr',
+    platform: 'instagram',
+  });
+  assert.equal(evaluateContentQualityGate(imgPkg).ok, true);
+
+  const tsv = formatJobAsPublishingQueueTsvRow({ jobId: 'JOB-TXT-01', ...txtPkg });
+  assert.equal(tsv.split('\t').length, 20);
+  assert.ok(tsv.includes('TEXT_POST'));
+
+  // 7b: Content Intelligence & Viral Idea Generator fuses channel top performer + trends across all 5 formats
+  const sampleHistory = [
+    { label: 'ريل 2 — قانون مور', hourCairo: '19:30', views: 5420, avgWatchPct: 79, comments: 118, shares: 170, saves: 92, likes: 510 },
+    { label: 'ريل 1 — خمس مراحل', hourCairo: '16:00', views: 3850, avgWatchPct: 71, comments: 64, shares: 95, saves: 40, likes: 310 },
+  ];
+
+  const intel = analyzeChannelIntelligence(sampleHistory);
+  assert.equal(intel.topPerformer.label, 'ريل 2 — قانون مور');
+  assert.equal(intel.winningHourCairo, '19:30');
+
+  const batch = generateViralContentIdeas({
+    historicalPosts: sampleHistory,
+    customTrendKeyword: 'وكلاء الذكاء الاصطناعي وامتحان الجمعة',
+    targetFormat: 'ALL',
+    questionBank: bank,
+    targetDateIso: '2026-12-18',
+  });
+
+  assert.equal(batch.ideas.length, 5);
+  const formatsGenerated = new Set(batch.ideas.map((i) => i.formatType));
+  assert.deepEqual(formatsGenerated, new Set(['SHORT_9_16', 'CAROUSEL_POST', 'TEXT_POST', 'IMAGE_POST', 'MCQ_POST']));
+
+  for (const idea of batch.ideas) {
+    assert.ok(idea.hookAr.length > 10);
+    assert.ok(idea.predictedViralScore >= 80 && idea.predictedViralScore <= 99);
+    const gate = evaluateContentQualityGate({
+      contentType: idea.formatType,
+      platform: idea.platform,
+      title: idea.title,
+      caption: idea.caption,
+      pinnedComment: idea.pinnedComment,
+      videoDriveId: idea.videoDriveId,
+      thumbDriveId: idea.thumbDriveId,
+      scheduledAtCairo: idea.scheduledAtCairo,
+    });
+    assert.equal(gate.ok, true, `Generated viral idea ${idea.formatType} failed Quality Gate: ${gate.errors.join('; ')}`);
+    assert.equal(gate.score, 100);
+  }
+});
+

@@ -11,6 +11,7 @@ import {
   buildCarouselPostPackage,
   buildScheduledStoryPackage,
   buildTikTokDirectPostRequest,
+  formatJobAsPublishingQueueTsvRow,
   generateMcqReachBoosterPost,
   generateSeasonalCampaignSchedule,
 } from './modules/omnichannel-engine.js';
@@ -19,6 +20,10 @@ import {
   computePostUtilityScore,
   recommendOptimalCairoSlots,
 } from './modules/or-optimizer.js';
+import {
+  TREND_CATALOG,
+  generateViralContentIdeas,
+} from './modules/content-intelligence.js';
 
 const registry = new PluginRegistry();
 const authManager = new MultiTenantAuthManager();
@@ -285,10 +290,17 @@ function registerModularPlugins() {
   });
   registry.register({
     id: 'plugin.omnichannel-engine',
-    name: 'محرك المحتوى متعدد القنوات وبنك الأسئلة (أ/ب/ج/د)',
-    version: '2.2.2',
+    name: 'محرك النشر الشامل لكل الصيغ وبنك الأسئلة (أ/ب/ج/د)',
+    version: '2.4.0',
     category: 'publishing',
-    capabilities: ['reels_shorts', 'carousel_2_10', 'mcq_polls', 'stories_9_16', 'seasonal_campaigns'],
+    capabilities: ['text_posts', 'image_posts', 'carousel_2_10', 'mcq_posts', 'stories_9_16', 'reels_shorts', 'seasonal_campaigns'],
+  });
+  registry.register({
+    id: 'plugin.content-intelligence',
+    name: 'ذكاء المحتوى ومولد الأفكار الفيرال (Content Intelligence AI)',
+    version: '2.4.0',
+    category: 'intelligence',
+    capabilities: ['top_performer_mining', 'trend_fusion', 'viral_hooks', 'one_click_schedule'],
   });
   registry.register({
     id: 'plugin.tiktok-v2',
@@ -945,6 +957,178 @@ function renderOrOptimizer() {
           .join('');
 }
 
+let latestGeneratedIdeas = [];
+
+function initContentIntelligenceUI() {
+  const sel = document.getElementById('intelTrendSelect');
+  if (!sel) return;
+  sel.innerHTML = TREND_CATALOG.map(
+    (t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.labelAr)}</option>`
+  ).join('');
+}
+
+function renderContentIntelligence() {
+  const kpiEl = document.getElementById('intelKpiStrip');
+  const gridEl = document.getElementById('viralIdeasGrid');
+  if (!kpiEl || !gridEl) return;
+
+  const activeTenant = authManager.getActiveTenant();
+  const historicalPosts = authManager.readTenantCollection('metrics', []);
+  const trendId = document.getElementById('intelTrendSelect')?.value || TREND_CATALOG[0].id;
+  const customTrendKeyword = document.getElementById('intelCustomTrendInput')?.value || '';
+  const targetFormat = document.getElementById('intelFormatFilter')?.value || 'ALL';
+  const regime = document.getElementById('orRegimeSelect')?.value || 'standard';
+  const isFriday = Boolean(document.getElementById('orFridayToggle')?.checked);
+
+  const out = generateViralContentIdeas({
+    historicalPosts,
+    trendId,
+    customTrendKeyword,
+    targetFormat,
+    questionBank,
+    regime,
+    isFriday,
+    targetDateIso: '2026-12-18',
+    closingPhrase: activeTenant?.brandRules?.requiredClosing || 'البرمجة في أمان مع المهندس عبدالرحمن',
+  });
+
+  latestGeneratedIdeas = out.ideas;
+  const intel = out.intelligence;
+
+  kpiEl.innerHTML = `
+    <div class="p-3.5 rounded-xl bg-white/10 border border-white/15">
+      <div class="text-[11px] text-brand-teal font-bold">🏆 أعلى محتوى تفاعلاً في القناة</div>
+      <div class="font-extrabold text-sm mt-0.5">${escapeHtml(intel.topPerformer.label)}</div>
+      <div class="text-[11px] text-gray-200 mt-0.5">Utility: ${intel.topPerformer.utilityScore} • ذروة ${escapeHtml(intel.winningHourCairo)}</div>
+    </div>
+    <div class="p-3.5 rounded-xl bg-white/10 border border-white/15">
+      <div class="text-[11px] text-brand-teal font-bold">📊 متوسط الاحتفاظ والفعالية</div>
+      <div class="font-extrabold text-sm mt-0.5">${intel.avgRetentionPct}% احتفاظ مشاهدة</div>
+      <div class="text-[11px] text-gray-200 mt-0.5">متوسط نقاط التفاعل: ${intel.avgUtilityScore} / 100</div>
+    </div>
+    <div class="p-3.5 rounded-xl bg-white/10 border border-white/15">
+      <div class="text-[11px] text-brand-teal font-bold">🔥 معادلة الانتشار المستخلصة</div>
+      <div class="font-bold text-[11px] mt-0.5 leading-relaxed">${escapeHtml(out.trendUsed.keyword)} × مواعيد (${escapeHtml(out.optimalSlotsCairo.join(' ، '))})</div>
+    </div>
+  `;
+
+  gridEl.innerHTML = out.ideas
+    .map((idea, idx) => {
+      const gate = evaluateContentQualityGate(
+        {
+          contentType: idea.formatType,
+          platform: idea.platform,
+          title: idea.title,
+          caption: idea.caption,
+          pinnedComment: idea.pinnedComment,
+          videoDriveId: idea.videoDriveId,
+          thumbDriveId: idea.thumbDriveId,
+          scheduledAtCairo: idea.scheduledAtCairo,
+        },
+        activeTenant?.brandRules
+      );
+
+      return `<div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between space-y-3 text-xs">
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2.5 py-1 rounded-full bg-purple-50 text-brand-purple font-extrabold">${escapeHtml(idea.formatLabelAr)}</span>
+            <span class="px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 font-poppins font-extrabold">Viral Score: ${idea.predictedViralScore}%</span>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 text-brand-navy">
+            <div class="text-[11px] font-extrabold text-amber-800">⚡ الهوك الخاطف (أول 3 ثوانٍ / أول سطر):</div>
+            <div class="font-bold mt-0.5">${escapeHtml(idea.hookAr)}</div>
+          </div>
+
+          <div class="text-[11px] text-gray-500">💡 <b>تحليل الذكاء:</b> ${escapeHtml(idea.dataInsightAr)}</div>
+
+          <div>
+            <div class="font-bold text-gray-700 mb-1">العنوان والكابشن الجاهز:</div>
+            <div class="p-2.5 rounded-xl bg-gray-50 border border-gray-200 whitespace-pre-line leading-relaxed max-h-36 overflow-y-auto custom-scrollbar">${escapeHtml(idea.caption)}</div>
+          </div>
+
+          <div class="p-2 rounded-xl bg-teal-50/40 border border-teal-200 font-bold text-brand-navy">
+            💬 الكومنت المثبت: ${escapeHtml(idea.pinnedComment)}
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] text-gray-500 font-poppins">
+            <span>⏰ ${escapeHtml(idea.scheduledAtCairo)} (${escapeHtml(idea.platform)})</span>
+            <span class="font-bold text-green-600">✅ Quality Gate: ${gate.score}%</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-2 border-t border-gray-100">
+          <button data-oneclick-idea="${idx}" class="flex-1 py-2.5 bg-brand-navy hover:bg-brand-purple text-white font-extrabold rounded-xl shadow transition">
+            🚀 اعتماد وجدولة بنقرة واحدة
+          </button>
+          <button data-edit-idea="${idx}" class="px-3 py-2.5 bg-gray-100 hover:bg-gray-200 text-brand-navy font-bold rounded-xl transition">
+            ✏️ تعديل بالمؤلف
+          </button>
+        </div>
+      </div>`;
+    })
+    .join('');
+
+  gridEl.querySelectorAll('[data-oneclick-idea]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idea = latestGeneratedIdeas[Number(btn.getAttribute('data-oneclick-idea'))];
+      if (!idea) return;
+      const jobItem = {
+        jobId: `JOB-VIRAL-${idea.formatType.slice(0, 3)}-${Date.now().toString(36).slice(-4).toUpperCase()}`,
+        contentType: idea.formatType,
+        platform: idea.platform,
+        title: idea.title,
+        caption: idea.caption,
+        pinnedComment: idea.pinnedComment,
+        videoDriveId: idea.videoDriveId,
+        thumbDriveId: idea.thumbDriveId,
+        scheduledAtCairo: idea.scheduledAtCairo,
+        publishStatus: 'QUEUED (VIRAL_AI)',
+      };
+      const gate = evaluateContentQualityGate(jobItem, activeTenant?.brandRules);
+      if (!gate.ok) {
+        showToast(`❌ حجب ببوابة الجودة: ${gate.errors[0]}`);
+        return;
+      }
+      const queue = authManager.readTenantCollection('queue', []);
+      queue.unshift(jobItem);
+      authManager.writeTenantCollection('queue', queue);
+
+      const pipe = authManager.readTenantCollection('pipeline', []);
+      pipe.unshift({
+        id: jobItem.jobId,
+        title: `[Viral AI • ${idea.predictedViralScore}%] ${idea.title}`,
+        stage: 'STAGE_4_READY',
+        confirmedStages: PIPELINE_STAGES.map((s) => s.id),
+        founderApproved: true,
+        ...jobItem,
+      });
+      authManager.writeTenantCollection('pipeline', pipe);
+
+      renderDashboard();
+      renderPipeline();
+      showToast(`🚀 تمت جدولة الفكرة الفيرال (${jobItem.jobId}) بنقرة واحدة بنجاح 100%!`);
+    });
+  });
+
+  gridEl.querySelectorAll('[data-edit-idea]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idea = latestGeneratedIdeas[Number(btn.getAttribute('data-edit-idea'))];
+      if (!idea) return;
+      switchTab('tab-omnichannel');
+      document.getElementById('compFormatSelect').value = idea.formatType;
+      document.getElementById('compPlatformSelect').value = idea.platform;
+      document.getElementById('compScheduleInput').value = idea.scheduledAtCairo;
+      document.getElementById('compThumbIdInput').value = idea.thumbDriveId || '';
+      document.getElementById('compVideoIdInput').value = idea.videoDriveId || '';
+      document.getElementById('compTitleInput').value = idea.title;
+      document.getElementById('compCaptionInput').value = idea.caption;
+      document.getElementById('compCommentInput').value = idea.pinnedComment;
+      showToast('✏️ تم نقل الفكرة إلى المؤلف الشامل للتعديل والجدولة');
+    });
+  });
+}
+
 function renderPluginRegistry() {
   const list = registry.listManifest();
   document.getElementById('statPluginsActive').textContent = `${list.filter((p) => p.status === 'ACTIVE').length} / ${list.length} ACTIVE`;
@@ -1013,6 +1197,8 @@ async function initApp() {
   renderSeasonalPreview();
   renderTikTokPreview();
   renderOrOptimizer();
+  initContentIntelligenceUI();
+  renderContentIntelligence();
   renderPluginRegistry();
   updateCairoClock();
   setInterval(updateCairoClock, 1000);
@@ -1290,6 +1476,72 @@ async function initApp() {
     renderDashboard();
     showToast('📱 تمت جدولة ستوري عدّاد الامتحان بنجاح');
   });
+
+  // Universal Multi-Format Composer (Text, Image, Carousel, MCQ, Reel)
+  const buildComposerItem = () => ({
+    jobId: `JOB-${document.getElementById('compFormatSelect').value.slice(0, 3)}-${Date.now().toString(36).slice(-4).toUpperCase()}`,
+    contentType: document.getElementById('compFormatSelect').value,
+    platform: document.getElementById('compPlatformSelect').value,
+    title: document.getElementById('compTitleInput').value.trim(),
+    caption: document.getElementById('compCaptionInput').value.trim(),
+    pinnedComment: document.getElementById('compCommentInput').value.trim(),
+    thumbDriveId: document.getElementById('compThumbIdInput').value.trim(),
+    videoDriveId: document.getElementById('compVideoIdInput').value.trim(),
+    scheduledAtCairo: document.getElementById('compScheduleInput').value.trim(),
+    publishStatus: 'QUEUED',
+  });
+
+  document.getElementById('compFormatSelect').addEventListener('change', (e) => {
+    const fmt = e.target.value;
+    const platSel = document.getElementById('compPlatformSelect');
+    const thumbInp = document.getElementById('compThumbIdInput');
+    if (fmt === 'TEXT_POST') {
+      platSel.value = 'facebook';
+      thumbInp.value = '';
+    } else if (fmt === 'CAROUSEL_POST' && !thumbInp.value.includes(',')) {
+      thumbInp.value = 'drv_slide_1,drv_slide_2,drv_slide_3';
+    } else if ((fmt === 'IMAGE_POST' || fmt === 'MCQ_POST') && !thumbInp.value) {
+      thumbInp.value = 'drv_post_image_01';
+    }
+  });
+
+  document.getElementById('btnScheduleMultiFormat').addEventListener('click', () => {
+    const active = authManager.getActiveTenant();
+    const item = buildComposerItem();
+    const gate = evaluateContentQualityGate(item, active?.brandRules);
+    if (!gate.ok) {
+      showToast(`❌ حجب ببوابة الجودة: ${gate.errors[0]}`);
+      return;
+    }
+    const queue = authManager.readTenantCollection('queue', []);
+    queue.unshift(item);
+    authManager.writeTenantCollection('queue', queue);
+    renderDashboard();
+    showToast(`🚀 تمت جدولة (${item.contentType}) على ${item.platform} بنجاح 100%`);
+  });
+
+  document.getElementById('btnCopyMultiFormatTsv').addEventListener('click', async () => {
+    const active = authManager.getActiveTenant();
+    const item = buildComposerItem();
+    const gate = evaluateContentQualityGate(item, active?.brandRules);
+    if (!gate.ok) {
+      showToast(`❌ صحح أخطاء بوابة الجودة أولاً: ${gate.errors[0]}`);
+      return;
+    }
+    const tsv = formatJobAsPublishingQueueTsvRow(item, { projectId: active?.tenantId || 'proj_bac_2027' });
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(tsv).catch(() => {});
+    }
+    showToast('📋 تم نسخ صف Publishing_Queue (20 عموداً) جاهزاً للصق في HQ_Master_DB');
+  });
+
+  // Content Intelligence & Viral Idea Generator listeners
+  document.getElementById('btnGenerateViralIdeas').addEventListener('click', () => {
+    renderContentIntelligence();
+    showToast('🧠 تم توليد حزمة الأفكار الفيرال بالهوكات ومواعيد الذروة');
+  });
+  document.getElementById('intelTrendSelect').addEventListener('change', renderContentIntelligence);
+  document.getElementById('intelFormatFilter').addEventListener('change', renderContentIntelligence);
 
   document.getElementById('btnGenerateSeasonal').addEventListener('click', () => {
     renderSeasonalPreview();

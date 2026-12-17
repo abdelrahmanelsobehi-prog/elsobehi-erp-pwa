@@ -1,4 +1,4 @@
-const CACHE_NAME = 'elsobehi-erp-pwa-v2.2.2';
+const CACHE_NAME = 'elsobehi-erp-pwa-v2.4.0';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -10,6 +10,7 @@ const CORE_ASSETS = [
   '/js/modules/ingestion-engine.js',
   '/js/modules/omnichannel-engine.js',
   '/js/modules/or-optimizer.js',
+  '/js/modules/content-intelligence.js',
   '/data/lesson-1-1-question-bank-ar.json',
 ];
 
