@@ -1,18 +1,18 @@
-const CACHE_NAME = 'elsobehi-erp-pwa-v2.5.0';
+const CACHE_NAME = 'elsobehi-erp-pwa-v2.5.1';
 const CORE_ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  '/js/app.js',
-  '/js/core/plugin-registry.js',
-  '/js/core/tenant-auth.js',
-  '/js/core/quality-gate.js',
-  '/js/modules/ingestion-engine.js',
-  '/js/modules/omnichannel-engine.js',
-  '/js/modules/or-optimizer.js',
-  '/js/modules/content-intelligence.js',
-  '/js/modules/safe-group-distributor.js',
-  '/data/lesson-1-1-question-bank-ar.json',
+  './',
+  './index.html',
+  './manifest.json',
+  './js/app.js',
+  './js/core/plugin-registry.js',
+  './js/core/tenant-auth.js',
+  './js/core/quality-gate.js',
+  './js/modules/ingestion-engine.js',
+  './js/modules/omnichannel-engine.js',
+  './js/modules/or-optimizer.js',
+  './js/modules/content-intelligence.js',
+  './js/modules/safe-group-distributor.js',
+  './data/lesson-1-1-question-bank-ar.json',
 ];
 
 self.addEventListener('install', (event) => {

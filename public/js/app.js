@@ -1546,13 +1546,17 @@ async function initApp() {
   registerModularPlugins();
   await registry.activateAll();
 
-  // Auto-authenticate founder Super Admin on initial boot if no prior session
-  if (!authManager.getSession()) {
+  // Auto-authenticate Super Admin ONLY on localhost/127.0.0.1; on public HTTPS domains keep Strict Auth Gate locked!
+  const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  if (!authManager.getSession() && isLocalHost) {
     authManager.authenticate({ email: SUPER_ADMIN_EMAIL });
+  } else if (!isLocalHost) {
+    const emailInput = document.getElementById('authEmailInput');
+    if (emailInput) emailInput.value = '';
   }
 
   try {
-    const res = await fetch('/data/lesson-1-1-question-bank-ar.json');
+    const res = await fetch('./data/lesson-1-1-question-bank-ar.json');
     if (res.ok) {
       questionBank = await res.json();
     }
@@ -2048,7 +2052,7 @@ async function initApp() {
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 }
 
