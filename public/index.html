@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مقر شركة الإيجنتس — م. عبدالرحمن (SaaS Mini-ERP PWA v2)</title>
+  <meta name="theme-color" content="#241A79">
+  <link rel="manifest" href="/manifest.json">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              navy: '#241A79',
+              purple: '#4C34CC',
+              teal: '#21CFC2',
+              coral: '#FF6A5A',
+              bg: '#F6F5FA',
+              surface: '#FFFFFF',
+              text: '#1A1A2E',
+              muted: '#6B7280',
+              tiktok: '#FE2C55'
+            }
+          },
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif'],
+            poppins: ['Poppins', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Cairo', sans-serif; }
+    .font-poppins { font-family: 'Poppins', sans-serif; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .safe-zone-overlay {
+      background: repeating-linear-gradient(45deg, rgba(255, 106, 90, 0.14), rgba(255, 106, 90, 0.14) 10px, transparent 10px, transparent 20px);
+    }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #F1F1F4; border-radius: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #4C34CC; border-radius: 4px; }
+  </style>
+</head>
+<body class="bg-brand-bg text-brand-text min-h-screen flex flex-col antialiased">
+
+  <!-- Strict Multi-Tenant Auth Gate Modal (Locked when unauthenticated) -->
+  <div id="authGateModal" class="fixed inset-0 bg-brand-navy/95 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-brand-teal/40 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-brand-teal via-brand-purple to-brand-coral flex items-center justify-center font-black text-brand-navy text-xl shadow">HQ</div>
+        <div>
+          <h2 class="font-black text-base text-brand-navy">بوابة التوثيق وعزل المستأجرين</h2>
+          <p class="text-xs text-gray-500">Multi-Tenant SaaS Strict Auth Gate</p>
+        </div>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-gray-700 mb-1">البريد الإلكتروني المعتمد:</label>
+          <input id="authEmailInput" type="email" value="abdelrahmanelsobehi@gmail.com" class="w-full border border-gray-300 rounded-xl p-2.5 font-poppins text-left" dir="ltr">
+        </div>
+        <div id="authErrorBox" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold"></div>
+        <button id="btnAuthLogin" class="w-full py-3 bg-brand-navy hover:bg-brand-purple text-white font-extrabold rounded-xl shadow transition">
+          تسجيل الدخول الآمن للمنصة
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Sticky SaaS Header -->
+  <header class="bg-brand-navy text-white shadow-lg sticky top-0 z-40 border-b border-brand-purple/40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-teal via-brand-purple to-brand-coral flex items-center justify-center font-black text-brand-navy shadow-md text-xl">
+          HQ
+        </div>
+        <div>
+          <h1 class="font-extrabold text-sm sm:text-base tracking-tight leading-tight flex items-center gap-2">
+            مقر شركة الإيجنتس
+            <span class="text-[11px] bg-brand-teal/20 text-brand-teal border border-brand-teal/30 px-2 py-0.5 rounded-full font-bold">
+              SaaS ERP PWA v2.2.2
+            </span>
+          </h1>
+          <div class="flex items-center gap-2 mt-0.5">
+            <span class="text-[11px] text-gray-300">المستأجر النشط:</span>
+            <select id="tenantSwitcher" class="bg-white/10 text-brand-teal border border-white/20 rounded-lg px-2 py-0.5 text-[11px] font-bold focus:outline-none"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dual Execution Mode Switch + Cairo Clock -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-2 bg-white/10 border border-white/15 rounded-xl px-2.5 py-1 text-xs">
+          <span class="text-gray-300 text-[11px]">وضع التشغيل:</span>
+          <button id="btnToggleExecMode" class="px-2.5 py-0.5 rounded-lg font-extrabold text-[11px] bg-amber-400 text-brand-navy transition">
+            Confirm بشري
+          </button>
+        </div>
+
+        <div class="hidden lg:flex items-center gap-3 bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-xs">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-brand-teal animate-pulse"></span>
+            <span class="text-gray-300">HQ_Master_DB:</span>
+            <span class="text-brand-teal font-poppins font-bold">SYNCED</span>
+          </div>
+          <div class="border-r border-white/20 pr-2.5">
+            <span class="text-gray-300">القاهرة:</span>
+            <span id="cairoClock" class="font-poppins font-bold text-white mr-1">--:--</span>
+          </div>
+        </div>
+
+        <button id="btnSwitchAccount" title="بوابة التوثيق" class="flex items-center gap-2 bg-white/10 hover:bg-white/15 px-2.5 py-1 rounded-xl border border-white/15 transition">
+          <div class="w-7 h-7 rounded-full bg-brand-teal text-brand-navy font-black flex items-center justify-center text-xs">م.ع</div>
+          <div class="text-right hidden sm:block">
+            <div id="activeUserLabel" class="text-[11px] font-bold leading-tight">abdelrahmanelsobehi@gmail.com</div>
+            <div id="activeRoleLabel" class="text-[10px] text-brand-teal font-poppins font-semibold">SUPER_ADMIN</div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Modular Plugin Navigation Bar (7 Tabs) -->
+  <nav class="bg-white border-b border-gray-200 shadow-sm sticky top-[60px] z-30 overflow-x-auto custom-scrollbar">
+    <div class="max-w-7xl mx-auto px-4 flex gap-1">
+      <button data-tab="tab-dashboard" id="btn-tab-dashboard" class="tab-btn active px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 border-brand-purple text-brand-purple flex items-center gap-1.5 whitespace-nowrap">
+        <span>📊</span> السكرتارية و Agent_Tasks
+      </button>
+      <button data-tab="tab-pipeline" id="btn-tab-pipeline" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-brand-purple flex items-center gap-1.5 whitespace-nowrap">
+        <span>🎬</span> مصنع المحتوى (Pipeline)
+      </button>
+      <button data-tab="tab-raw-ingestion" id="btn-tab-raw-ingestion" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-brand-purple flex items-center gap-1.5 whitespace-nowrap">
+        <span>🎙️</span> الاستوديو والرفع الشامل
+      </button>
+      <button data-tab="tab-omnichannel" id="btn-tab-omnichannel" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-brand-purple flex items-center gap-1.5 whitespace-nowrap">
+        <span>🌐</span> المحتوى الشامل وبنك الأسئلة
+      </button>
+      <button data-tab="tab-tiktok" id="btn-tab-tiktok" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-brand-purple flex items-center gap-1.5 whitespace-nowrap">
+        <span>🎵</span> موديول تيك توك (#4)
+      </button>
+      <button data-tab="tab-or-optimizer" id="btn-tab-or-optimizer" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-brand-purple flex items-center gap-1.5 whitespace-nowrap">
+        <span>📈</span> بحوث العمليات والتوقيت
+      </button>
+      <button data-tab="tab-autopilot" id="btn-tab-autopilot" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-brand-purple flex items-center gap-1.5 whitespace-nowrap">
+        <span>🛡️</span> بوابة الجودة وإدارة SaaS
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+
+    <!-- ===================================================== -->
+    <!-- TAB 1: EXECUTIVE SECRETARY & UNIFIED AGENT_TASKS BUS  -->
+    <!-- ===================================================== -->
+    <section id="tab-dashboard" class="tab-content active space-y-6">
+      <div class="bg-gradient-to-r from-brand-navy to-brand-purple text-white p-5 rounded-2xl shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-brand-teal text-brand-navy">مستقر ومسلّح 100%</span>
+            <span id="activeTenantBanner" class="text-xs text-brand-teal font-bold">proj_bac_2027</span>
+          </div>
+          <h2 class="text-base sm:text-lg font-black leading-snug">
+            تم نشر v2.2.2 على GitHub main وتفعيل تبويب Agent_Tasks وتأكيد جاهزية ريل 5 (16:00) وريل 6 (19:30)
+          </h2>
+          <p class="text-xs text-gray-200 mt-1">
+            بوابة الجودة تحجب أي صف بدون تعليق مثبت أو ثمبنيل أو بمخالفة إملائية لكلمة «البرمجة»، مع عزل أخطاء كل منصة (Dead-Letter).
+          </p>
+        </div>
+        <button id="btnRunFullDryRun" class="px-4 py-2.5 bg-brand-teal hover:bg-brand-teal/90 text-brand-navy font-extrabold text-xs rounded-xl shadow transition whitespace-nowrap">
+          ⚡ فحص الجاهزية الشامل (Dry-Run)
+        </button>
+      </div>
+
+      <!-- 4 Executive Topic Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-gray-500">موضوع 1: استوديو الإنتاج</span>
+            <span class="p-2 rounded-xl bg-purple-50 text-brand-purple">📚</span>
+          </div>
+          <h3 class="font-black text-sm text-brand-navy mb-2">منهج ثانية بكالوريا</h3>
+          <div class="space-y-1.5 text-xs text-gray-600">
+            <div class="flex justify-between"><span>الدرس 1-1 (6 ريلز):</span><span class="font-bold text-green-600">مكتمل ومسلّح</span></div>
+            <div class="flex justify-between"><span>الدرس 1-2 (الخام):</span><span class="font-bold text-brand-purple">الاستوديو جاهز</span></div>
+            <div class="flex justify-between"><span>التطبيع الخلفي:</span><span class="font-bold text-brand-teal">FFmpeg Faststart</span></div>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-gray-500">موضوع 2: النشر المؤتمت</span>
+            <span class="p-2 rounded-xl bg-teal-50 text-brand-teal">🚀</span>
+          </div>
+          <h3 class="font-black text-sm text-brand-navy mb-2">حالة المنصات (v2.2.2)</h3>
+          <div class="space-y-1.5 text-xs text-gray-600">
+            <div class="flex justify-between"><span>يوتيوب Shorts (R5/R6):</span><span class="font-bold text-green-600">SCHEDULED ✅</span></div>
+            <div class="flex justify-between"><span>فيسبوك Reels (R5/R6):</span><span class="font-bold text-green-600">SCHEDULED ✅</span></div>
+            <div class="flex justify-between"><span>إنستجرام (تزامن الدقيقة):</span><span class="font-bold text-brand-purple">ARMED 16:00 & 19:30</span></div>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-gray-500">موضوع 3: منظومة الامتحانات</span>
+            <span class="p-2 rounded-xl bg-red-50 text-brand-coral">📝</span>
+          </div>
+          <h3 class="font-black text-sm text-brand-navy mb-2">بنك أسئلة الدرس 1-1</h3>
+          <div class="space-y-1.5 text-xs text-gray-600">
+            <div class="flex justify-between"><span>إجمالي الأسئلة المحملة:</span><span id="statBankCount" class="font-bold text-brand-navy">65 سؤال</span></div>
+            <div class="flex justify-between"><span>فحص التكرار (063):</span><span id="statBankDupes" class="font-bold text-green-600">0 تكرار ✅</span></div>
+            <div class="flex justify-between"><span>موعد الامتحان:</span><span class="font-bold text-brand-purple">الجمعة 18 ديس 16:00</span></div>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-gray-500">موضوع 4: الموديولات النشطة</span>
+            <span class="p-2 rounded-xl bg-blue-50 text-blue-600">🧩</span>
+          </div>
+          <h3 class="font-black text-sm text-brand-navy mb-2">معمارية الإضافات المعيارية</h3>
+          <div class="space-y-1.5 text-xs text-gray-600">
+            <div class="flex justify-between"><span>الموديولات المحملة:</span><span id="statPluginsActive" class="font-bold text-green-600">6 / 6 ACTIVE</span></div>
+            <div class="flex justify-between"><span>عزل أخطاء المنصات:</span><span class="font-bold text-brand-teal">Dead-Letter FSM</span></div>
+            <div class="flex justify-between"><span>تذاكر الاستوديو:</span><span id="statTicketsCount" class="font-bold text-brand-navy">0 مفتوحة</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unified Agent_Tasks Bus Table -->
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-black text-sm text-brand-navy flex items-center gap-2">
+              <span>⚡</span> ناقل المهام الموحد (HQ_Master_DB › Agent_Tasks)
+            </h3>
+            <p class="text-[11px] text-gray-500">بديل فوري ومنظم عن الملفات الطويلة بين المهندس وAntigravity وميشو وGemini</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnCopyAgentTasksTsv" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-brand-navy font-bold text-xs rounded-xl transition">
+              📋 نسخ TSV للشيت
+            </button>
+            <a href="https://docs.google.com/spreadsheets/d/1XCzX3MBxTTMiJ_95HVuztIEzTjbIOiqqf1NHrKJWHys/edit" target="_blank" rel="noopener" class="px-3 py-1.5 bg-brand-navy text-white font-bold text-xs rounded-xl">
+              فتح HQ_Master_DB ↗
+            </a>
+          </div>
+        </div>
+
+        <!-- Quick Add Task Row -->
+        <div class="p-3 bg-gray-50 border-b border-gray-100 grid grid-cols-1 sm:grid-cols-6 gap-2 text-xs">
+          <input id="newTaskId" type="text" placeholder="رقم المهمة (TASK-09)" class="border border-gray-200 rounded-lg px-2.5 py-1.5 font-poppins">
+          <select id="newTaskOwner" class="border border-gray-200 rounded-lg px-2.5 py-1.5 font-bold">
+            <option value="Antigravity">Antigravity</option>
+            <option value="المهندس عبدالرحمن">المهندس عبدالرحمن</option>
+            <option value="ميشو (Muse)">ميشو (Muse)</option>
+            <option value="Gemini">Gemini</option>
+          </select>
+          <select id="newTaskStatus" class="border border-gray-200 rounded-lg px-2.5 py-1.5 font-bold">
+            <option value="IN_PROGRESS 🔄">IN_PROGRESS 🔄</option>
+            <option value="ARMED 🎯">ARMED 🎯</option>
+            <option value="DONE ✅">DONE ✅</option>
+            <option value="BLOCKED ⚠️">BLOCKED ⚠️</option>
+          </select>
+          <input id="newTaskLink" type="text" placeholder="الرابط المباشر (اختياري)" class="border border-gray-200 rounded-lg px-2.5 py-1.5 font-poppins">
+          <input id="newTaskBlocker" type="text" placeholder="العوائق / ملاحظة مختصرة" class="border border-gray-200 rounded-lg px-2.5 py-1.5">
+          <button id="btnAddAgentTask" class="bg-brand-purple hover:bg-brand-navy text-white font-bold rounded-lg px-3 py-1.5 transition">
+            + إرسال للناقل
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-right text-xs">
+            <thead class="bg-brand-navy text-white">
+              <tr>
+                <th class="p-3">رقم المهمة</th>
+                <th class="p-3">المسؤول</th>
+                <th class="p-3">الحالة</th>
+                <th class="p-3">الرابط</th>
+                <th class="p-3">العوائق</th>
+                <th class="p-3">ملخص التنفيذ</th>
+              </tr>
+            </thead>
+            <tbody id="agentTasksTableBody" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Armed Publishing Queue Snapshot -->
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-gray-100 flex items-center justify-between">
+          <h3 class="font-black text-sm text-brand-navy">📋 طابور النشر المسلّح اليوم (Publishing_Queue — ريل 5 وريل 6)</h3>
+          <span class="text-xs text-green-600 font-bold">6/6 صفوف مجتازة لبوابة الجودة 100%</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-right text-xs">
+            <thead class="bg-gray-50 text-gray-500 border-b">
+              <tr>
+                <th class="p-3">Job ID</th>
+                <th class="p-3">النوع</th>
+                <th class="p-3">المنصة</th>
+                <th class="p-3">الموعد (القاهرة)</th>
+                <th class="p-3">الحالة</th>
+                <th class="p-3">الثمبنيل + الكومنت المثبت</th>
+              </tr>
+            </thead>
+            <tbody id="publishingQueueBody" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 2: CONTENT FACTORY PIPELINE (CONFIRM + AUTOPILOT) -->
+    <!-- ===================================================== -->
+    <section id="tab-pipeline" class="tab-content space-y-6">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-black text-brand-navy">مصنع المحتوى ودورة الاعتماد المزدوجة (Confirm Gates + Conditional Auto-Pilot)</h2>
+          <p class="text-xs text-gray-500">في وضع Confirm البشري يتطلب كل انتقال ضغطة تأكيد؛ وفي وضع Auto-Pilot المشروط ينتقل المحتوى تلقائياً فقط إذا حقق 100% في بوابة الجودة.</p>
+        </div>
+        <div class="flex items-center gap-1.5 bg-gray-100 p-1 rounded-xl text-xs font-bold">
+          <button data-desk-filter="all" class="pipeline-filter px-3 py-1.5 rounded-lg bg-white shadow-sm text-brand-navy">الكل</button>
+          <button data-desk-filter="eng" class="pipeline-filter px-3 py-1.5 rounded-lg text-gray-600">المهندس</button>
+          <button data-desk-filter="misho" class="pipeline-filter px-3 py-1.5 rounded-lg text-gray-600">ميشو</button>
+          <button data-desk-filter="gemini" class="pipeline-filter px-3 py-1.5 rounded-lg text-gray-600">Gemini</button>
+          <button data-desk-filter="antigravity" class="pipeline-filter px-3 py-1.5 rounded-lg text-gray-600">Antigravity</button>
+        </div>
+      </div>
+
+      <div id="pipelineStagesGrid" class="grid grid-cols-1 md:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 3: UNIVERSAL MEDIA & CONTENT INGESTION ENGINE     -->
+    <!-- ===================================================== -->
+    <section id="tab-raw-ingestion" class="tab-content space-y-6">
+      <div>
+        <h2 class="text-lg font-black text-brand-navy">محرك الإدخال الشامل واستوديو التسجيل المباشر (Universal Media & Script Ingestion)</h2>
+        <p class="text-xs text-gray-500">سحب وإفلات ورفع جماعي لكافة صيغ الصوت (MP3/M4A/WAV/OGG/AAC)، الفيديو (MP4/MOV/WebM/MKV)، الصور، والنصوص (TXT/MD/DOCX/PDF/JSON) + تسجيل صوت وكاميرا مباشر مع رفع مجزأ قابل للاستئناف وتوليد تذاكر تلقائي.</p>
+      </div>
+
+      <!-- Universal Drag & Drop + Direct Paste Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-black text-sm text-brand-navy">📥 السحب والإفلات الشامل والرفع الجماعي (Bulk Universal Dropzone)</h3>
+            <select id="ingestLessonSelect" class="bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1 text-xs font-bold">
+              <option value="1-2">الدرس 1-2 (قيد الإنتاج)</option>
+              <option value="1-1">الدرس 1-1</option>
+              <option value="1-3">الدرس 1-3</option>
+              <option value="5-1">الوحدة 5 - الدرس 1 (ترم ثاني)</option>
+            </select>
+          </div>
+
+          <div id="universalDropzone" class="border-2 border-dashed border-brand-purple/40 hover:border-brand-purple rounded-2xl p-8 flex flex-col items-center justify-center text-center cursor-pointer bg-purple-50/20 hover:bg-purple-50/40 transition">
+            <span class="text-4xl mb-2">☁️</span>
+            <span class="text-sm font-extrabold text-brand-navy">اسحب وأفلت أي عدد من الملفات هنا أو انقر للاختيار</span>
+            <span class="text-[11px] text-gray-500 mt-1">
+              الصوت: MP3, M4A, WAV, OGG, AAC • الفيديو: MP4, MOV, WebM, MKV • الصور: JPG, PNG, WebP, SVG • النصوص: TXT, MD, DOCX, PDF, JSON
+            </span>
+            <input id="universalFileInput" type="file" multiple class="hidden" accept=".mp3,.m4a,.wav,.ogg,.aac,.mp4,.mov,.webm,.mkv,.jpg,.jpeg,.png,.webp,.svg,.txt,.md,.docx,.pdf,.json,audio/*,video/*,image/*">
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] text-gray-500">
+            <span>✅ فحص تلقائي لـ MP4 Faststart (moov قبل mdat) وأبعاد 9:16 بدون تعديل الملف الأصلي</span>
+            <button id="btnTriggerFilePicker" class="px-3 py-1.5 bg-brand-navy text-white font-bold rounded-xl">اختيار ملفات</button>
+          </div>
+        </div>
+
+        <!-- Direct Script / Text Paste Ingestion -->
+        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between space-y-3">
+          <div class="space-y-2">
+            <h3 class="font-black text-sm text-brand-navy">📝 لصق مباشر لسكريبت أو مسودة</h3>
+            <input id="pasteTitleInput" type="text" placeholder="عنوان السكريبت (مثال: هوك ريل 1 الدرس 1-2)" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2 text-xs font-bold">
+            <textarea id="pasteBodyInput" rows="5" placeholder="الصق السكريبت أو الأفكار أو الأسئلة هنا مباشرة..." class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs"></textarea>
+          </div>
+          <button id="btnIngestPastedText" class="w-full py-2.5 bg-brand-purple hover:bg-brand-navy text-white font-bold text-xs rounded-xl shadow transition">
+            رفع مجزأ وتوليد تذكرة إنتاج تلقائية
+          </button>
+        </div>
+      </div>
+
+      <!-- Built-in In-App Studio Recorder (Audio Voiceover + Video Camera with 9:16 Safe-Zone) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Audio Studio -->
+        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-black text-sm text-brand-navy">🎙️ استوديو التسجيل الصوتي المباشر (Voiceover & Outro)</h3>
+            <span class="text-[11px] bg-purple-50 text-brand-purple font-bold px-2.5 py-0.5 rounded-full">WebRTC + Loudnorm</span>
+          </div>
+          <div class="p-3 rounded-xl bg-brand-navy/5 border border-brand-navy/10 text-xs">
+            <div class="font-bold text-brand-navy mb-0.5">شاشة التلقين السريع (Teleprompter):</div>
+            <div class="text-gray-700">«لو فهمت الفكرة في دقيقة، اكتب سؤالك في الكومنتات.. البرمجة في أمان مع المهندس عبدالرحمن»</div>
+          </div>
+          <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 flex flex-col items-center text-center">
+            <canvas id="audioWaveCanvas" width="320" height="56" class="w-full h-14 rounded-lg bg-brand-navy mb-2"></canvas>
+            <div id="recordTimer" class="font-poppins text-xl font-black text-brand-navy">00:00</div>
+            <div id="recordStatus" class="text-xs text-gray-500">جاهز للتسجيل المباشر من المايكروفون</div>
+            <audio id="recordedAudioPreview" controls class="w-full mt-3 hidden"></audio>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnStartAudioRecord" class="flex-1 py-2.5 bg-brand-purple hover:bg-brand-navy text-white font-bold text-xs rounded-xl shadow transition">
+              🎤 بدء التسجيل الصوتي
+            </button>
+            <button id="btnUploadRecordedAudio" class="px-4 py-2.5 bg-brand-teal text-brand-navy font-extrabold text-xs rounded-xl shadow transition">
+              ☁️ رفع مجزأ + تذكرة
+            </button>
+          </div>
+        </div>
+
+        <!-- Video Camera Studio with 9:16 Safe-Zone HUD -->
+        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-black text-sm text-brand-navy">📹 استوديو الكاميرا المباشر (9:16 Safe-Zone Camera)</h3>
+            <span class="text-[11px] bg-teal-50 text-brand-teal font-bold px-2.5 py-0.5 rounded-full">720×1280 Safe HUD</span>
+          </div>
+          <div class="relative bg-gray-900 rounded-2xl overflow-hidden h-56 flex items-center justify-center border-2 border-gray-800">
+            <video id="studioCameraVideo" autoplay muted playsinline class="h-full w-auto object-cover"></video>
+            <div class="absolute inset-x-0 top-0 h-[14%] border-b border-dashed border-brand-coral/80 bg-black/30 text-[10px] text-brand-coral flex items-center justify-center pointer-events-none">
+              منطقة حجب علوية 14%
+            </div>
+            <div class="absolute inset-x-0 bottom-0 h-[25%] border-t border-dashed border-brand-coral/80 safe-zone-overlay text-[10px] text-brand-coral flex items-center justify-center pointer-events-none">
+              منطقة حجب الكابشن والأزرار 25%
+            </div>
+            <div id="cameraTimerBadge" class="absolute top-2 left-2 bg-black/70 text-white font-poppins text-xs font-bold px-2.5 py-0.5 rounded-full">00:00</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnToggleCameraRecord" class="flex-1 py-2.5 bg-brand-navy hover:bg-brand-purple text-white font-bold text-xs rounded-xl shadow transition">
+              📹 تشغيل الكاميرا والتسجيل
+            </button>
+            <button id="btnUploadRecordedVideo" class="px-4 py-2.5 bg-brand-teal text-brand-navy font-extrabold text-xs rounded-xl shadow transition">
+              ☁️ رفع مجزأ + تذكرة
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Chunked Uploads & Auto-Generated Tickets Log -->
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-gray-100 flex items-center justify-between">
+          <h3 class="font-black text-sm text-brand-navy">📦 سجل الرفع المجزأ (Resumable Chunks) والتطبيع الآلي وتذاكر الإنتاج</h3>
+          <span id="ingestSummaryBadge" class="text-xs text-brand-purple font-bold">0 ملفات معالجة</span>
+        </div>
+        <div id="ingestionSessionsList" class="divide-y divide-gray-100 p-4 space-y-3 text-xs">
+          <div class="text-gray-400 text-center py-4">ارفع أي ملف أو الصق سكريبت أو سجل مقطعاً لتوليد جلسة رفع مجزأ وتذكرة إنتاج فورية.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 4: OMNICHANNEL CONTENT ENGINE & MCQ REACH BOOSTER -->
+    <!-- ===================================================== -->
+    <section id="tab-omnichannel" class="tab-content space-y-6">
+      <div>
+        <h2 class="text-lg font-black text-brand-navy">محرك المحتوى متعدد القنوات وبنك الأسئلة التفاعلي (Omnichannel Content Engine)</h2>
+        <p class="text-xs text-gray-500">يتجاوز الفيديو ليشمل: بوستات الأسئلة التفاعلية لرفع الريتش (أ/ب/ج/د)، الكاروسيل (2–10 شرائح)، الستوريز المجدولة، والحملات الموسمية الآلية.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Interactive MCQ Reach Booster Generator -->
+        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-black text-sm text-brand-navy">🎯 مولد بوستات الأسئلة التفاعلية (أ / ب / ج / د) من بنك المنهج</h3>
+            <span id="mcqBankAuditBadge" class="text-[11px] bg-green-50 text-green-700 font-bold px-2.5 py-0.5 rounded-full">65 سؤال • 0 مكرر</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <select id="mcqQuestionSelect" class="sm:col-span-2 bg-gray-50 border border-gray-200 rounded-xl p-2 font-bold"></select>
+            <button id="btnRandomMcq" class="bg-purple-50 hover:bg-purple-100 text-brand-purple font-bold rounded-xl px-3 py-2">🎲 سؤال عشوائي</button>
+          </div>
+
+          <div class="flex items-center gap-3 text-xs">
+            <select id="mcqTargetPlatform" class="bg-gray-50 border border-gray-200 rounded-xl p-2 font-bold">
+              <option value="facebook">Facebook Post</option>
+              <option value="instagram">Instagram Post (4:5)</option>
+              <option value="youtube">YouTube Community</option>
+            </select>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input id="mcqRevealInComment" type="checkbox" class="accent-brand-purple">
+              <span>إظهار الإجابة والتفسير في التعليق المثبت</span>
+            </label>
+          </div>
+
+          <textarea id="mcqGeneratedCaption" rows="7" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs leading-relaxed"></textarea>
+          <input id="mcqGeneratedComment" type="text" class="w-full bg-teal-50/40 border border-teal-200 rounded-xl p-2.5 text-xs font-bold text-brand-navy">
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnQueueMcqPost" class="flex-1 py-2.5 bg-brand-navy hover:bg-brand-purple text-white font-bold text-xs rounded-xl shadow transition">
+              🚀 فحص الجودة وإضافة لطابور النشر
+            </button>
+            <button id="btnDownloadMcqPng" class="px-4 py-2.5 bg-brand-teal text-brand-navy font-extrabold text-xs rounded-xl shadow transition">
+              🖼️ تحميل بطاقة السؤال PNG
+            </button>
+          </div>
+        </div>
+
+        <!-- Visual MCQ Card Canvas + Carousel & Story Quick Builders -->
+        <div class="space-y-6">
+          <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex flex-col items-center">
+            <div class="w-full flex items-center justify-between mb-3">
+              <h3 class="font-black text-sm text-brand-navy">🖼️ معاينة بطاقة السؤال التفاعلية (1080×1350)</h3>
+              <span class="text-[11px] font-poppins text-gray-400">Canvas Export Ready</span>
+            </div>
+            <canvas id="mcqCardCanvas" width="540" height="675" class="w-64 h-80 rounded-2xl shadow-md border border-gray-200"></canvas>
+          </div>
+
+          <!-- Carousel & Scheduled Story Builder -->
+          <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-3 text-xs">
+            <h3 class="font-black text-sm text-brand-navy">🎠 منشئ الكاروسيل (Carousel 2–10 شرائح) والستوري المجدولة</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="carouselTitleInput" type="text" value="ملخص الـ 5 مراحل في تطور الحاسب" class="bg-gray-50 border border-gray-200 rounded-xl p-2 font-bold">
+              <input id="carouselSlidesInput" type="text" value="الصمامات المفرغة ENIAC | الحاسوب الشخصي PC | الإنترنت التجاري | الهواتف الذكية | السحابة والذكاء الاصطناعي" class="bg-gray-50 border border-gray-200 rounded-xl p-2" placeholder="عناوين الشرائح مفصولة بـ |">
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnBuildCarousel" class="flex-1 py-2 bg-brand-purple text-white font-bold rounded-xl">➕ توليد بوست كاروسيل معتمد</button>
+              <button id="btnBuildStory" class="flex-1 py-2 bg-brand-coral text-white font-bold rounded-xl">📱 جدولة ستوري عدّاد الامتحان</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Seasonal & Holiday Auto-Campaigns -->
+      <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-black text-sm text-brand-navy">🌙 محرك الحملات الموسمية والأعياد والامتحانات الآلي (Seasonal Auto-Campaigns)</h3>
+            <p class="text-xs text-gray-500">قوالب جاهزة تضبط مواعيد الذروة والكابشن والتعليق الأول تلقائياً لرمضان، عيد الأضحى، ليالي الامتحانات، وانطلاق الترم الثاني.</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <select id="seasonalTemplateSelect" class="bg-gray-50 border border-gray-200 rounded-xl p-2 font-bold">
+              <option value="ramadan">🌙 حملة شهر رمضان الكريم</option>
+              <option value="exam_marathon">📝 ماراثون ليالي الامتحانات</option>
+              <option value="eid_adha">🐑 حملة عيد الأضحى المبارك</option>
+              <option value="term2_launch">🎓 حملة انطلاق الترم الثاني</option>
+            </select>
+            <input id="seasonalStartDate" type="date" value="2027-02-18" class="bg-gray-50 border border-gray-200 rounded-xl p-2 font-poppins">
+            <button id="btnGenerateSeasonal" class="px-4 py-2 bg-brand-navy text-white font-extrabold rounded-xl shadow">
+              توليد جدول الحملة
+            </button>
+          </div>
+        </div>
+        <div id="seasonalOutputBox" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 5: TIKTOK PUBLISHING MODULE (PLATFORM #4)         -->
+    <!-- ===================================================== -->
+    <section id="tab-tiktok" class="tab-content space-y-6">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-black text-brand-navy">🎵 موديول تيك توك التوسعي (Platform #4 — TikTok Content Posting API v2)</h2>
+          <p class="text-xs text-gray-500">مهيأ معمارياً للتفعيل المباشر عبر الرفع المجزأ Chunked FILE_UPLOAD مع محاكي منطقة الأمان وخطة البايو (@elsobehi.ai)</p>
+        </div>
+        <span class="text-xs bg-brand-tiktok/10 text-brand-tiktok border border-brand-tiktok/30 font-bold px-3 py-1 rounded-full">
+          API v2 Ready • Zero Secret Leakage
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 space-y-6">
+          <!-- TikTok API v2 Payload Builder -->
+          <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-3 text-xs">
+            <h3 class="font-black text-sm text-brand-navy">⚙️ مولد طلب النشر الرسمي (TikTok Direct Post Init Generator)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold mb-1">اختر الريل للنشر على تيك توك:</label>
+                <select id="tiktokReelSelect" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2 font-bold">
+                  <option value="r5">ريل 5 — الفرق بين AR وVR (4.54 MB)</option>
+                  <option value="r6">ريل 6 — الحوسبة الكمومية والـ Qubit (6.93 MB)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold mb-1">مستوى الخصوصية (Privacy Level):</label>
+                <select id="tiktokPrivacySelect" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2 font-poppins">
+                  <option value="PUBLIC_TO_EVERYONE">PUBLIC_TO_EVERYONE</option>
+                  <option value="SELF_ONLY">SELF_ONLY (اختبار خاص)</option>
+                </select>
+              </div>
+            </div>
+            <button id="btnGenerateTikTokPayload" class="px-4 py-2.5 bg-brand-tiktok text-white font-extrabold rounded-xl shadow">
+              توليد وفحص حزمة TikTok API v2 الآن
+            </button>
+            <pre id="tiktokPayloadPreview" dir="ltr" class="p-3 bg-gray-900 text-brand-teal rounded-xl overflow-x-auto font-mono text-[11px] leading-relaxed"></pre>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-2 text-xs">
+            <h3 class="font-black text-sm text-brand-navy">🧹 البايو المعتمد وخطة التنظيف (@elsobehi.ai)</h3>
+            <div class="p-3 bg-gray-50 rounded-xl border border-gray-200 font-bold text-brand-navy leading-relaxed">
+              م. عبدالرحمن الصبيحي | مدرس البرمجة والذكاء الاصطناعي لتانية بكالوريا 🚀<br>
+              هبسطهالك من الصفر للاحتراف 💡 • البرمجة في أمان مع المهندس عبدالرحمن
+            </div>
+          </div>
+        </div>
+
+        <!-- 9:16 Safe Zone Simulator -->
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex flex-col items-center">
+          <h3 class="font-black text-sm text-brand-navy mb-2 self-start">📱 محاكي منطقة الأمان (9:16 Safe Zone)</h3>
+          <div class="relative w-56 h-[360px] bg-gray-900 rounded-3xl border-4 border-gray-800 shadow-xl overflow-hidden flex flex-col justify-between p-3 text-white">
+            <div class="border-b border-dashed border-brand-coral/70 pb-1 text-[10px] text-brand-coral text-center">⚠️ حجب علوي 14%</div>
+            <div class="flex-1 flex flex-col items-center justify-center text-center p-2">
+              <div class="text-xs font-extrabold text-brand-teal">منطقة الشرح الآمنة 100%</div>
+              <div class="text-[10px] text-gray-300 mt-1">الكود والعناوين والوجه داخل هذا الصندوق</div>
+            </div>
+            <div class="safe-zone-overlay border-t border-dashed border-brand-coral/70 pt-2 text-[10px] text-brand-coral text-center">🚫 حجب الكابشن والأزرار 25%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 6: OPERATIONS RESEARCH & TIMING OPTIMIZER         -->
+    <!-- ===================================================== -->
+    <section id="tab-or-optimizer" class="tab-content space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-black text-brand-navy">📈 محرك بحوث العمليات وتحسين توقيتات النشر (OR Timing & Bottleneck Optimizer)</h2>
+          <p class="text-xs text-gray-500">تحديث بايزي (Bayesian Shrinkage) يدمج منحنى نشاط طلاب مصر مع أداء المنشورات الفعلي لاقتراح أفضل فترات نشر غير متداخلة بتوقيت القاهرة.</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <select id="orRegimeSelect" class="bg-white border border-gray-200 rounded-xl px-3 py-2 font-bold">
+            <option value="standard">النمط الدراسي المعتاد (القاهرة)</option>
+            <option value="ramadan">نمط شهر رمضان الكريم</option>
+          </select>
+          <label class="flex items-center gap-1.5 bg-white border border-gray-200 rounded-xl px-3 py-2 font-bold cursor-pointer">
+            <input id="orFridayToggle" type="checkbox" class="accent-brand-purple">
+            <span>يوم الجمعة (امتحانات)</span>
+          </label>
+          <button id="btnRunOrOptimizer" class="px-4 py-2 bg-brand-navy text-white font-extrabold rounded-xl shadow">
+            تحديث التوصية الرياضية
+          </button>
+        </div>
+      </div>
+
+      <div id="orRecommendedCards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Log Post Performance Feedback Loop -->
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-3 text-xs">
+          <h3 class="font-black text-sm text-brand-navy">🔄 حلقة التغذية الراجعة (تسجيل أداء منشور لتدريب المحرك)</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <input id="metricHour" type="time" value="19:30" class="bg-gray-50 border border-gray-200 rounded-lg p-2 font-poppins">
+            <input id="metricViews" type="number" placeholder="المشاهدات (مثلاً 4500)" value="4500" class="bg-gray-50 border border-gray-200 rounded-lg p-2 font-poppins">
+            <input id="metricWatchPct" type="number" placeholder="متوسط المشاهدة %" value="74" class="bg-gray-50 border border-gray-200 rounded-lg p-2 font-poppins">
+            <input id="metricComments" type="number" placeholder="التعليقات" value="95" class="bg-gray-50 border border-gray-200 rounded-lg p-2 font-poppins">
+            <input id="metricShares" type="number" placeholder="المشاركات والحفظ" value="130" class="bg-gray-50 border border-gray-200 rounded-lg p-2 font-poppins">
+            <button id="btnAddMetricSample" class="bg-brand-teal text-brand-navy font-extrabold rounded-lg p-2">+ تغذية النموذج</button>
+          </div>
+          <div id="orHistoricalTable" class="space-y-1.5 pt-2"></div>
+        </div>
+
+        <!-- Theory of Constraints Bottleneck Radar -->
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-3 text-xs">
+          <h3 class="font-black text-sm text-brand-navy">🔬 رادار الاختناقات ونقاط الفشل المفردة (TOC Bottleneck Detector)</h3>
+          <div id="orBottlenecksBox" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 7: HARDENED QUALITY GATE & MULTI-TENANT SAAS ADMIN-->
+    <!-- ===================================================== -->
+    <section id="tab-autopilot" class="tab-content space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Hardened 12-Check Quality Gate Live Tester -->
+        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-3 text-xs">
+          <h3 class="font-black text-sm text-brand-navy">🛡️ فاحص بوابة الجودة الصارم (12 فحصاً — صفر أخطاء صامتة)</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="testPlatform" class="bg-gray-50 border border-gray-200 rounded-lg p-2 font-bold">
+              <option value="instagram">Instagram Reel</option>
+              <option value="facebook">Facebook Reel</option>
+              <option value="youtube">YouTube Short</option>
+              <option value="tiktok">TikTok Video</option>
+            </select>
+            <input id="testThumbId" type="text" value="1ac5dFMn_1AOiuwOVl5f-NOMnZ9pgUGp9" placeholder="thumb_drive_id" class="bg-gray-50 border border-gray-200 rounded-lg p-2 font-poppins">
+          </div>
+          <input id="testTitle" type="text" value="ريل 5 — الفرق بين AR وVR في دقيقة" placeholder="العنوان" class="w-full bg-gray-50 border border-gray-200 rounded-lg p-2 font-bold">
+          <input id="testComment" type="text" value="قولي في الكومنتات: جرّبت نضارة VR قبل كده؟ 👇" placeholder="التعليق الأول المثبت (إلزامي)" class="w-full bg-gray-50 border border-gray-200 rounded-lg p-2">
+          <textarea id="testCaption" rows="3" class="w-full bg-gray-50 border border-gray-200 rounded-lg p-2">شرح الفرق بين الواقع المعزز والافتراضي لتانية بكالوريا.
+
+البرمجة في أمان مع المهندس عبدالرحمن</textarea>
+          <button id="btnRunQualityGate" class="w-full py-2.5 bg-brand-navy hover:bg-brand-purple text-white font-extrabold rounded-xl shadow transition">
+            تشغيل فحص الجودة الشامل (100% Gate)
+          </button>
+          <div id="gateResult" class="hidden p-3 rounded-xl border text-xs"></div>
+        </div>
+
+        <!-- Multi-Tenant SaaS Provisioning & Active Plugin Registry -->
+        <div class="space-y-6">
+          <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-3 text-xs">
+            <h3 class="font-black text-sm text-brand-navy">🏢 إنشاء مستأجر SaaS جديد (Multi-Tenant Isolation)</h3>
+            <p class="text-gray-500">كل مستأجر يحصل على مساحة تخزين وقواعد علامة تجارية وطابور نشر معزول تماماً (Super Admin فقط).</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="newTenantIdInput" type="text" placeholder="tenant_stem_2027" class="bg-gray-50 border border-gray-200 rounded-lg p-2 font-poppins">
+              <input id="newTenantNameInput" type="text" placeholder="أكاديمية العلوم الرقمية" class="bg-gray-50 border border-gray-200 rounded-lg p-2 font-bold">
+              <input id="newTenantEmailInput" type="email" placeholder="owner@academy.edu.eg" class="bg-gray-50 border border-gray-200 rounded-lg p-2 font-poppins">
+            </div>
+            <button id="btnCreateSaaSTenant" class="w-full py-2 bg-brand-teal text-brand-navy font-extrabold rounded-xl shadow">
+              + تفعيل مستأجر SaaS معزول جديد
+            </button>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-3 text-xs">
+            <h3 class="font-black text-sm text-brand-navy">🧩 سجل الإضافات المعيارية النشطة (Modular Plugin Registry)</h3>
+            <div id="pluginRegistryList" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-gray-200 py-4 px-4 text-xs text-gray-500">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div class="font-bold text-brand-navy">مقر شركة الإيجنتس — م. عبدالرحمن الصبيحي (Multi-Tenant SaaS ERP v2.2.2)</div>
+      <div class="text-brand-purple font-extrabold">البرمجة في أمان مع المهندس عبدالرحمن</div>
+      <div class="text-[11px] text-gray-400 font-poppins">Cloudflare Pages Zero-Cost Architecture</div>
+    </div>
+  </footer>
+
+  <div id="toast" class="fixed bottom-6 left-6 bg-brand-navy text-white px-4 py-3 rounded-xl shadow-2xl border border-brand-teal/40 text-xs font-bold transition transform translate-y-20 opacity-0 z-50 flex items-center gap-2 pointer-events-none">
+    <span>⚡</span>
+    <span id="toastMsg">تمت العملية بنجاح</span>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

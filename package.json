@@ -1,0 +1,16 @@
+{
+  "name": "elsobehi-mini-erp-pwa",
+  "version": "2.2.2",
+  "description": "Commercial Multi-Tenant SaaS Content Factory & Omnichannel Publishing Mini-ERP PWA v2",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/erp-regression.test.mjs",
+    "test:e2e": "node test/e2e-playwright.mjs",
+    "start": "node server/local-studio-server.mjs",
+    "pages:deploy": "npx wrangler pages deploy public --project-name=elsobehi-erp-pwa"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

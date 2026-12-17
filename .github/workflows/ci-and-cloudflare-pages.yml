@@ -1,0 +1,35 @@
+name: SaaS Mini-ERP PWA v2 — Regression Gate & Cloudflare Pages Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  regression_and_deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Ensure FFmpeg binary is available
+        run: which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+
+      - name: Run Zero-Regression Automated Test Suite (100% Required)
+        run: npm test
+
+      - name: Deploy to Cloudflare Pages (when CLOUDFLARE_API_TOKEN is configured)
+        if: github.ref == 'refs/heads/main' && env.CF_TOKEN_PRESENT == 'true'
+        env:
+          CF_TOKEN_PRESENT: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && 'true' || 'false' }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@3 pages deploy public --project-name=elsobehi-erp-pwa --branch=main

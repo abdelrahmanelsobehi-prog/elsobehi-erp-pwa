@@ -1,0 +1,10 @@
+name = "elsobehi-erp-pwa"
+compatibility_date = "2026-09-01"
+pages_build_output_dir = "public"
+
+[vars]
+DEFAULT_TENANT_ID = "proj_bac_2027"
+SUPER_ADMIN_EMAIL = "abdelrahmanelsobehi@gmail.com"
+TIMEZONE = "Africa/Cairo"
+# Secrets (GOOGLE_REFRESH_TOKEN, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, TIKTOK_ACCESS_TOKEN, GH_DISPATCH_PAT)
+# MUST ONLY be stored in Cloudflare Dashboard / Wrangler Encrypted Secrets — NEVER in code!
